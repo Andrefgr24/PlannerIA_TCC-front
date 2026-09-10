@@ -1,2 +1,2 @@
-# PlannerIA_TCC
+# Bussola
 Uma plataforma voltada a construção de planejamentos educacionais (gerais e individualizadas)
