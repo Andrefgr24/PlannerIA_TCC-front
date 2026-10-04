@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <linearGradient id="bussolaRingGrad" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="45%" stop-color="#E47139" />
+      <stop offset="100%" stop-color="#B8461B" />
+    </linearGradient>
+    <linearGradient id="needleLight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#E47139" />
+    </linearGradient>
+    <linearGradient id="needleDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D97706" />
+      <stop offset="100%" stop-color="#9A3412" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer 4-Quadrant Ring -->
+  <!-- Top Right Arc -->
+  <path d="M 116 27 A 78 78 0 0 1 173 84" stroke="url(#bussolaRingGrad)" stroke-width="13" stroke-linecap="round" fill="none" />
+  <!-- Bottom Right Arc -->
+  <path d="M 173 116 A 78 78 0 0 1 116 173" stroke="url(#bussolaRingGrad)" stroke-width="13" stroke-linecap="round" fill="none" />
+  <!-- Bottom Left Arc -->
+  <path d="M 84 173 A 78 78 0 0 1 27 116" stroke="url(#bussolaRingGrad)" stroke-width="13" stroke-linecap="round" fill="none" />
+  <!-- Top Left Arc -->
+  <path d="M 27 84 A 78 78 0 0 1 84 27" stroke="url(#bussolaRingGrad)" stroke-width="13" stroke-linecap="round" fill="none" />
+
+  <!-- Inner Diamond Accents / Crossbars -->
+  <path d="M 100 68 L 132 100 L 100 132 L 68 100 Z" stroke="url(#bussolaRingGrad)" stroke-width="4.5" fill="none" />
+
+  <!-- Diagonal Chevron Accents -->
+  <path d="M 124 76 L 140 60" stroke="url(#bussolaRingGrad)" stroke-width="5" stroke-linecap="round" />
+  <path d="M 124 124 L 140 140" stroke="url(#bussolaRingGrad)" stroke-width="5" stroke-linecap="round" />
+  <path d="M 76 124 L 60 140" stroke="url(#bussolaRingGrad)" stroke-width="5" stroke-linecap="round" />
+  <path d="M 76 76 L 60 60" stroke="url(#bussolaRingGrad)" stroke-width="5" stroke-linecap="round" />
+
+  <!-- Cardinal Needles -->
+  <!-- North Needle (pointing up to 10) -->
+  <polygon points="100,10 100,100 89,95" fill="url(#needleDark)" />
+  <polygon points="100,10 111,95 100,100" fill="url(#needleLight)" />
+
+  <!-- South Needle (pointing down to 190) -->
+  <polygon points="100,190 100,100 111,105" fill="url(#needleDark)" />
+  <polygon points="100,190 89,105 100,100" fill="url(#needleLight)" />
+
+  <!-- East Needle (pointing right to 190) -->
+  <polygon points="190,100 100,100 105,89" fill="url(#needleLight)" />
+  <polygon points="190,100 105,111 100,100" fill="url(#needleDark)" />
+
+  <!-- West Needle (pointing left to 10) -->
+  <polygon points="10,100 100,100 95,111" fill="url(#needleLight)" />
+  <polygon points="10,100 95,89 100,100" fill="url(#needleDark)" />
+
+  <!-- Center Pin -->
+  <circle cx="100" cy="100" r="3.5" fill="#FFF3D8" />
+</svg>
