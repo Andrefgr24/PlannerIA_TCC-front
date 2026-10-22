@@ -1,57 +1,130 @@
 import { ref, computed } from 'vue'
+import { authApi } from '../services/api'
 
 const STORAGE_KEY = 'bussola_auth_user'
-const USERS_STORAGE_KEY = 'bussola_registered_teachers'
+const LAST_ACTIVITY_KEY = 'bussola_last_activity'
+const SESSION_EXPIRED_KEY = 'bussola_session_expired_reason'
 
-// Usuário padrão de demonstração para facilitar testes imediatos
-const DEFAULT_USER = {
-  name: 'Profa. Kero Albuquerque',
-  email: 'kero.albuquerque@escola.com.br',
-  areas: ['Ensino Fundamental'],
-  avatarInitials: 'KA',
-  isLogged: true
-}
+// 2 horas de inatividade = 2 * 60 * 60 * 1000 = 7.200.000 ms
+export const INACTIVITY_TIMEOUT_MS = 2 * 60 * 60 * 1000
 
-// Inicializar a lista de usuários registrados se não houver
-function getStoredUsers() {
-  try {
-    const raw = localStorage.getItem(USERS_STORAGE_KEY)
-    if (raw) return JSON.parse(raw)
-  } catch (e) {
-    console.error('Erro ao ler usuários:', e)
-  }
-  return [
-    {
-      name: 'Profa. Kero Albuquerque',
-      email: 'kero.albuquerque@escola.com.br',
-      password: 'prof26',
-      areas: ['Ensino Fundamental']
-    }
-  ]
-}
-
-function saveStoredUsers(users) {
-  try {
-    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users))
-  } catch (e) {
-    console.error('Erro ao salvar usuários:', e)
-  }
-}
-
-// Inicializar estado reativo
 const currentUser = ref(null)
+const sessionExpiredMessage = ref('')
+
+let trackingInitialized = false
+let checkInterval = null
+let lastRecordedTime = 0
+
+export function isSessionExpired() {
+  const raw = localStorage.getItem(STORAGE_KEY)
+  if (!raw) return false
+
+  const lastActivityStr = localStorage.getItem(LAST_ACTIVITY_KEY)
+  if (!lastActivityStr) return false
+
+  const lastActivity = Number(lastActivityStr)
+  if (!lastActivity || isNaN(lastActivity)) return false
+
+  return (Date.now() - lastActivity) > INACTIVITY_TIMEOUT_MS
+}
+
+export function recordActivity(force = false) {
+  const raw = localStorage.getItem(STORAGE_KEY)
+  if (!raw) return
+
+  const now = Date.now()
+  // Limita a gravação no localStorage a cada 15 segundos para máxima performance
+  if (force || now - lastRecordedTime > 15000) {
+    lastRecordedTime = now
+    localStorage.setItem(LAST_ACTIVITY_KEY, String(now))
+  }
+}
+
+export function inactivateSession(reason = 'inactivity') {
+  currentUser.value = null
+  localStorage.removeItem(STORAGE_KEY)
+  localStorage.removeItem(LAST_ACTIVITY_KEY)
+
+  if (reason === 'inactivity') {
+    localStorage.setItem(SESSION_EXPIRED_KEY, 'inactivity')
+    sessionExpiredMessage.value = 'Sua sessão foi encerrada após 2 horas de inatividade. Por favor, faça login novamente.'
+  } else {
+    localStorage.removeItem(SESSION_EXPIRED_KEY)
+    sessionExpiredMessage.value = ''
+  }
+}
+
+export function checkInactivity() {
+  const raw = localStorage.getItem(STORAGE_KEY)
+  if (!raw) return false
+
+  if (isSessionExpired()) {
+    inactivateSession('inactivity')
+    if (typeof window !== 'undefined' && !window.location.hash.includes('/login')) {
+      window.location.hash = '#/login?reason=inactivity'
+    }
+    return true
+  }
+  return false
+}
+
+export function initInactivityTracking() {
+  if (trackingInitialized || typeof window === 'undefined') return
+  trackingInitialized = true
+
+  const interactionEvents = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click']
+
+  const onUserInteraction = () => {
+    // Se a sessão expirou enquanto a tela esteve inativa, efetua logoff imediato antes de registrar atividade
+    if (checkInactivity()) return
+    recordActivity()
+  }
+
+  interactionEvents.forEach(eventName => {
+    window.addEventListener(eventName, onUserInteraction, { passive: true })
+  })
+
+  // Ao retornar o foco para a aba ou janela, verifica na hora se excedeu as 2h
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      checkInactivity()
+    }
+  })
+  window.addEventListener('focus', () => {
+    checkInactivity()
+  })
+
+  // Sincronização em tempo real entre múltiplas abas abertas no navegador
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY && !e.newValue) {
+      currentUser.value = null
+    }
+    if (e.key === LAST_ACTIVITY_KEY && e.newValue) {
+      lastRecordedTime = Number(e.newValue)
+    }
+  })
+
+  // Varredura periódica a cada 30 segundos
+  if (checkInterval) clearInterval(checkInterval)
+  checkInterval = setInterval(() => {
+    checkInactivity()
+  }, 30000)
+}
 
 function initUser() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
+      if (isSessionExpired()) {
+        inactivateSession('inactivity')
+        return
+      }
       currentUser.value = JSON.parse(raw)
       return
     }
   } catch (e) {
     console.error('Erro ao carregar usuário atual:', e)
   }
-  // Inicializa sem login ativo para que a tela de login seja apresentada
   currentUser.value = null
 }
 
@@ -67,96 +140,105 @@ function getInitials(name) {
 export function useAuth() {
   const isAuthenticated = computed(() => !!currentUser.value && currentUser.value.isLogged)
 
-  const registerTeacher = (teacherData) => {
-    const { name, email, password, areas } = teacherData
-    const users = getStoredUsers()
-
-    // Verifica se e-mail já existe
-    const normalizedEmail = email.trim().toLowerCase()
-    const existingIndex = users.findIndex(u => u.email.toLowerCase() === normalizedEmail)
-
-    const newUser = {
-      name: name.trim(),
-      email: normalizedEmail,
-      password: password,
-      areas: areas && areas.length > 0 ? [...areas] : ['Ensino Fundamental']
-    }
-
-    if (existingIndex >= 0) {
-      users[existingIndex] = newUser
-    } else {
-      users.push(newUser)
-    }
-
-    saveStoredUsers(users)
-
-    // Loga automaticamente o professor cadastrado
-    const loggedUser = {
-      name: newUser.name,
-      email: newUser.email,
-      areas: newUser.areas,
-      avatarInitials: getInitials(newUser.name),
-      isLogged: true
-    }
-
-    currentUser.value = loggedUser
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(loggedUser))
-
-    return { success: true, user: loggedUser }
-  }
-
-  const loginTeacher = (email, password) => {
-    const users = getStoredUsers()
-    const normalizedEmail = email.trim().toLowerCase()
-
-    const found = users.find(
-      u => u.email.toLowerCase() === normalizedEmail && u.password === password
-    )
-
-    // Se encontrou usuário ou se for o acesso demo
-    if (found || (normalizedEmail === 'prof@bussola.com' && password === 'prof26')) {
-      const user = found || {
-        name: 'Profa. Kero Albuquerque',
-        email: normalizedEmail,
-        areas: ['Ensino Fundamental'],
-        password: password
-      }
-
+  const registerTeacher = async (teacherData) => {
+    try {
+      const response = await authApi.register(teacherData)
+      const now = Date.now()
       const loggedUser = {
-        name: user.name,
-        email: user.email,
-        areas: user.areas || ['Ensino Fundamental'],
-        avatarInitials: getInitials(user.name),
-        isLogged: true
+        id: response.user.id,
+        uuid: response.user.uuid,
+        name: response.user.name,
+        email: response.user.email,
+        areas: response.user.areas || ['Ensino Fundamental'],
+        avatarInitials: response.user.avatarInitials || getInitials(response.user.name),
+        token: response.token,
+        isLogged: true,
+        lastActivity: now
       }
 
       currentUser.value = loggedUser
       localStorage.setItem(STORAGE_KEY, JSON.stringify(loggedUser))
-      return { success: true, user: loggedUser }
-    }
+      localStorage.setItem(LAST_ACTIVITY_KEY, String(now))
+      localStorage.removeItem(SESSION_EXPIRED_KEY)
+      lastRecordedTime = now
+      initInactivityTracking()
 
-    // Permitir login flexível para fins de protótipo caso o usuário queira testar qualquer senha válida
-    return {
-      success: false,
-      message: 'E-mail ou senha incorretos. Verifique suas credenciais ou realize o cadastro.'
+      return { success: true, user: loggedUser }
+    } catch (err) {
+      return {
+        success: false,
+        message: err.message || 'Erro ao realizar cadastro.'
+      }
+    }
+  }
+
+  const loginTeacher = async (email, password) => {
+    try {
+      const response = await authApi.login(email, password)
+      const now = Date.now()
+      const loggedUser = {
+        id: response.user.id,
+        uuid: response.user.uuid,
+        name: response.user.name,
+        email: response.user.email,
+        areas: response.user.areas || ['Ensino Fundamental'],
+        avatarInitials: response.user.avatarInitials || getInitials(response.user.name),
+        token: response.token,
+        isLogged: true,
+        lastActivity: now
+      }
+
+      currentUser.value = loggedUser
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(loggedUser))
+      localStorage.setItem(LAST_ACTIVITY_KEY, String(now))
+      localStorage.removeItem(SESSION_EXPIRED_KEY)
+      lastRecordedTime = now
+      initInactivityTracking()
+
+      return { success: true, user: loggedUser }
+    } catch (err) {
+      return {
+        success: false,
+        message: err.message || 'E-mail ou senha incorretos.'
+      }
+    }
+  }
+
+  const checkAuth = async () => {
+    if (!currentUser.value?.token) return false
+    if (checkInactivity()) return false
+
+    try {
+      const profile = await authApi.getMe()
+      currentUser.value = {
+        ...currentUser.value,
+        ...profile,
+        isLogged: true
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(currentUser.value))
+      recordActivity(true)
+      return true
+    } catch (e) {
+      logoutTeacher()
+      return false
     }
   }
 
   const logoutTeacher = () => {
-    if (currentUser.value) {
-      currentUser.value = {
-        ...currentUser.value,
-        isLogged: false
-      }
-    }
-    localStorage.removeItem(STORAGE_KEY)
+    inactivateSession('logout')
   }
 
   return {
     currentUser,
     isAuthenticated,
+    sessionExpiredMessage,
     registerTeacher,
     loginTeacher,
-    logoutTeacher
+    logoutTeacher,
+    checkAuth,
+    checkInactivity,
+    isSessionExpired,
+    recordActivity,
+    initInactivityTracking
   }
 }

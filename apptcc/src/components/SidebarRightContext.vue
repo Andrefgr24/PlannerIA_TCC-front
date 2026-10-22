@@ -117,7 +117,7 @@
         <div v-else-if="activeTab === 'pei'" class="space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-stone-700 uppercase tracking-wider">Alunos com PEI na Turma</span>
-            <span class="text-[11px] font-bold text-brand-700 bg-brand-100 px-2 py-0.5 rounded-full">3 Alunos</span>
+            <span class="text-[11px] font-bold text-brand-700 bg-brand-100 px-2 py-0.5 rounded-full">{{ peiStudents.length }} Alunos</span>
           </div>
 
           <div
@@ -140,11 +140,11 @@
             <div class="text-[11px] space-y-1.5 text-stone-600 bg-white/80 p-2.5 rounded-lg border border-pastel-border/80">
               <div>
                 <span class="font-bold text-stone-700">Adaptação Metodológica: </span>
-                <span>{{ student.peiDetails?.adaptations?.methodology }}</span>
+                <span>{{ student.peiDetails?.adaptations?.methodology || student.methodology || 'Adaptação multimodal DUA' }}</span>
               </div>
               <div>
                 <span class="font-bold text-stone-700">Recurso Essencial: </span>
-                <span class="text-brand-800 font-medium">{{ student.peiDetails?.assistiveTech?.[0] }}</span>
+                <span class="text-brand-800 font-medium">{{ student.peiDetails?.assistiveTech?.[0] || 'Recurso de acessibilidade da Central GED' }}</span>
               </div>
             </div>
           </div>
@@ -174,10 +174,14 @@ import {
 import { useGed } from '../composables/useGed'
 import { useStudents } from '../composables/useStudents'
 
-defineProps({
+const props = defineProps({
   isOpen: {
     type: Boolean,
     default: true
+  },
+  classId: {
+    type: [String, Number],
+    default: null
   }
 })
 
@@ -194,7 +198,12 @@ const tabs = [
   { id: 'pei', label: 'Alunos PEI' }
 ]
 
-const peiStudents = computed(() => allPeiStudents.value.filter(s => s.classId === 'turma-5a'))
+const peiStudents = computed(() => {
+  if (props.classId) {
+    return allPeiStudents.value.filter(s => s.classId === props.classId || s.turmaId === props.classId)
+  }
+  return allPeiStudents.value
+})
 
 const assistResources = [
   {

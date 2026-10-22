@@ -5,7 +5,7 @@
         <div class="flex items-center gap-2">
           <h2 class="text-xl font-black text-stone-900 tracking-tight">Central de Cadastros</h2>
           <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-700">
-            Turmas, Alunos & PEI
+            Gestão de Turmas & Gestão de Alunos
           </span>
         </div>
         <p class="text-xs text-pastel-muted mt-0.5">
@@ -24,7 +24,7 @@
           ]"
         >
           <Users class="w-4 h-4" />
-          <span>Turmas</span>
+          <span>Gestão de Turmas</span>
         </button>
         <button
           @click="activeTab = 'aluno'"
@@ -36,7 +36,7 @@
           ]"
         >
           <UserPlus class="w-4 h-4" />
-          <span>Alunos & PEI</span>
+          <span>Gestão de Alunos</span>
         </button>
         <button
           @click="activeTab = 'score'"
@@ -56,8 +56,23 @@
     <div v-if="activeTab === 'turma'" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-pastel-border shadow-soft space-y-5">
         <div class="flex items-center justify-between border-b border-pastel-border/70 pb-3">
-          <h3 class="font-black text-base text-stone-900">Cadastrar Nova Turma</h3>
-          <span class="text-xs text-stone-500 font-medium">Campos com preenchimento assistido</span>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="font-black text-base text-stone-900">
+                {{ editingClassId ? 'Editar Informações da Turma' : 'Cadastrar Nova Turma' }}
+              </h3>
+              <span
+                v-if="editingClassId"
+                class="text-[10px] font-black px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 uppercase tracking-wider"
+              >
+                Modo Edição
+              </span>
+            </div>
+            <p class="text-xs text-pastel-muted">
+              {{ editingClassId ? 'Altere as informações da turma e clique em Atualizar Turma.' : 'Preencha os dados curriculares, capacidade e características coletivas' }}
+            </p>
+          </div>
+          <span v-if="!editingClassId" class="text-xs text-stone-500 font-medium">Campos com preenchimento assistido</span>
         </div>
 
         <form @submit.prevent="saveClass" class="space-y-4">
@@ -164,7 +179,7 @@
             <textarea
               v-model="classForm.characteristics"
               rows="3"
-              placeholder="Descreva o perfil coletivo, dinâmicas de sala, pontos de atenção sensorial ou comportamental e rotina da turma..."
+              placeholder="Descreva o perfil coletivo, dinâmicas pedagógicas da turma, pontos de atenção sensorial ou comportamental e rotina..."
               class="w-full bg-pastel-surface border border-pastel-border p-3 rounded-xl text-xs text-stone-800 focus:outline-none focus:border-brand-500 placeholder:text-stone-400"
             ></textarea>
           </div>
@@ -233,18 +248,27 @@
 
           <div class="pt-3 flex justify-end gap-3 border-t border-pastel-border/70">
             <button
+              v-if="editingClassId"
               type="button"
               @click="resetClassForm"
-              class="px-4 py-2 rounded-xl border border-pastel-border text-xs font-bold text-stone-600 hover:bg-stone-50"
+              class="px-4 py-2 rounded-xl border border-rose-200 text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer"
+            >
+              Cancelar Edição
+            </button>
+            <button
+              type="button"
+              @click="resetClassForm"
+              class="px-4 py-2 rounded-xl border border-pastel-border text-xs font-bold text-stone-600 hover:bg-stone-50 cursor-pointer"
             >
               Limpar
             </button>
             <button
               type="submit"
-              class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md shadow-brand-500/20 transition-all flex items-center gap-2"
+              :disabled="isSubmitting"
+              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-md shadow-emerald-600/25 transition-all flex items-center gap-2 cursor-pointer"
             >
               <Check class="w-4 h-4" />
-              <span>Salvar Turma</span>
+              <span>{{ editingClassId ? 'Atualizar Turma' : 'Salvar Turma' }}</span>
             </button>
           </div>
         </form>
@@ -253,30 +277,96 @@
       <div class="space-y-4">
         <div class="bg-white p-5 rounded-2xl border border-pastel-border shadow-soft space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="font-black text-sm text-stone-900">Turmas Cadastradas</h3>
+            <div>
+              <h3 class="font-black text-sm text-stone-900">Turmas Cadastradas</h3>
+              <p class="text-[11px] text-pastel-muted">Mesmas métricas e dados de Gestão de Turmas</p>
+            </div>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-100 text-brand-700">
               {{ registeredClasses.length }} turmas
             </span>
           </div>
 
-          <div class="space-y-3">
+          <div class="space-y-3 max-h-[600px] overflow-y-auto pr-1">
             <div
               v-for="cls in registeredClasses"
               :key="cls.id"
-              class="p-3.5 rounded-xl border border-pastel-border bg-pastel-surface/40 hover:border-brand-300 transition-all space-y-2"
+              :class="[
+                'p-4 rounded-2xl border transition-all space-y-3',
+                editingClassId === cls.id || editingClassId === cls.numericId
+                  ? 'border-brand-500 bg-brand-50/50 ring-2 ring-brand-500/20'
+                  : 'border-pastel-border bg-pastel-surface/40 hover:border-brand-300 hover:bg-white'
+              ]"
             >
-              <div class="flex items-start justify-between">
-                <div>
-                  <h4 class="text-xs font-black text-stone-900">{{ cls.name }}</h4>
-                  <p class="text-[11px] text-stone-500">{{ cls.shift }} &bull; {{ cls.networkType }}</p>
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                    <span class="text-[9.5px] font-extrabold uppercase tracking-wider text-brand-700 bg-brand-100 px-2 py-0.5 rounded">
+                      {{ cls.shift }}
+                    </span>
+                    <span class="text-[9.5px] font-extrabold uppercase tracking-wider text-stone-600 bg-stone-100 px-2 py-0.5 rounded">
+                      {{ cls.networkType || 'Rede Pública' }}
+                    </span>
+                  </div>
+                  <h4 class="text-sm font-black text-stone-900 truncate">{{ cls.name }}</h4>
+                  <p class="text-[11px] text-stone-500 font-medium">{{ cls.grade }}</p>
                 </div>
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-100 text-brand-800">
-                  {{ cls.totalStudents }} alunos
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                  <button
+                    type="button"
+                    @click="editClass(cls)"
+                    class="p-1.5 text-stone-500 hover:text-brand-700 hover:bg-white rounded-lg transition-colors cursor-pointer border border-transparent hover:border-pastel-border shadow-xs"
+                    title="Editar informações desta turma"
+                  >
+                    <Pencil class="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    @click="confirmDeleteClass(cls)"
+                    class="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                    title="Excluir turma"
+                  >
+                    <Trash2 class="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <!-- Métricas reais idênticas às de Turmas -->
+              <div class="grid grid-cols-2 gap-2 text-xs bg-white p-2.5 rounded-xl border border-pastel-border/80">
+                <div>
+                  <span class="text-[10px] text-pastel-muted block font-semibold">Alunos Matriculados</span>
+                  <div class="flex items-baseline gap-1 mt-0.5">
+                    <span class="font-extrabold text-stone-900">{{ cls.totalStudents }}</span>
+                    <span v-if="cls.capacity" class="text-[10px] text-stone-400 font-medium">(Cap: {{ cls.capacity }})</span>
+                  </div>
+                </div>
+                <div>
+                  <span class="text-[10px] text-pastel-muted block font-semibold">Alunos com PEI</span>
+                  <span class="font-extrabold text-brand-700 block mt-0.5">{{ cls.peiStudentsCount || 0 }} alunos</span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between text-[11px] pt-1 border-t border-pastel-border/60">
+                <span class="text-stone-500 font-medium">Taxa de Adaptação:</span>
+                <span class="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+                  {{ cls.adaptationRate || 0 }}%
                 </span>
               </div>
-              <p class="text-[11px] text-stone-600 line-clamp-2">
-                {{ cls.characteristics }}
-              </p>
+
+              <div v-if="cls.characteristics" class="p-2.5 bg-amber-50/60 rounded-xl border border-amber-200/60 text-[11px] text-stone-600">
+                <span class="text-[9.5px] font-bold uppercase tracking-wider text-amber-800 block mb-0.5">Descrição da Turma:</span>
+                <p class="italic line-clamp-2">{{ cls.characteristics }}</p>
+              </div>
+
+              <div class="pt-1 flex items-center justify-between">
+                <span class="text-[10px] text-stone-400 font-medium">{{ cls.plansCount || 0 }} planos ativos</span>
+                <router-link
+                  to="/turmas"
+                  class="text-[11px] font-bold text-brand-600 hover:text-brand-800 flex items-center gap-1"
+                >
+                  <span>Ver em Gestão de Turmas</span>
+                  <ChevronRight class="w-3.5 h-3.5" />
+                </router-link>
+              </div>
             </div>
           </div>
         </div>
@@ -285,28 +375,64 @@
 
     <div v-else-if="activeTab === 'aluno'" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-pastel-border shadow-soft space-y-5">
-        <div class="flex items-center justify-between border-b border-pastel-border/70 pb-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-pastel-border/70 pb-3">
           <div>
-            <h3 class="font-black text-base text-stone-900">Cadastro Flexível de Estudante</h3>
-            <p class="text-xs text-pastel-muted">Inicie com cadastro simples e expanda para PEI com um clique</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-stone-700">Protocolo PEI</span>
-            <button
-              type="button"
-              @click="studentForm.isPei = !studentForm.isPei"
-              :class="[
-                'relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none',
-                studentForm.isPei ? 'bg-brand-500' : 'bg-stone-300'
-              ]"
-            >
+            <div class="flex items-center gap-2">
+              <h3 class="font-black text-base text-stone-900">
+                {{ editingStudentId ? 'Editar Aluno' : 'Cadastro Flexível de Aluno' }}
+              </h3>
               <span
+                v-if="editingStudentId"
+                class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase tracking-wider"
+              >
+                Modo Edição
+              </span>
+            </div>
+            <p class="text-xs text-pastel-muted">
+              {{ editingStudentId ? 'Altere as informações do aluno e clique em Atualizar.' : 'Inicie com cadastro simples e expanda para PEI ou crie metas pedagógicas' }}
+            </p>
+          </div>
+
+          <div class="flex items-center gap-4 flex-wrap">
+            <!-- Toggle Protocolo PEI -->
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-stone-700">Protocolo PEI</span>
+              <button
+                type="button"
+                @click="togglePei"
                 :class="[
-                  'inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-xs',
-                  studentForm.isPei ? 'translate-x-6' : 'translate-x-1'
+                  'relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none',
+                  studentForm.isPei ? 'bg-amber-500' : 'bg-stone-300'
                 ]"
-              />
-            </button>
+              >
+                <span
+                  :class="[
+                    'inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-xs',
+                    studentForm.isPei ? 'translate-x-6' : 'translate-x-1'
+                  ]"
+                />
+              </button>
+            </div>
+
+            <!-- Toggle Criar Metas -->
+            <div class="flex items-center gap-2 pl-3 border-l border-pastel-border">
+              <span class="text-xs font-bold text-stone-700">Criar Metas</span>
+              <button
+                type="button"
+                @click="studentForm.hasGoals = !studentForm.hasGoals"
+                :class="[
+                  'relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none',
+                  studentForm.hasGoals ? 'bg-brand-500' : 'bg-stone-300'
+                ]"
+              >
+                <span
+                  :class="[
+                    'inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-xs',
+                    studentForm.hasGoals ? 'translate-x-6' : 'translate-x-1'
+                  ]"
+                />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -342,19 +468,19 @@
               <label class="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">
                 Vínculo com Turma
               </label>
-              <select
-                v-model="studentForm.classId"
-                class="w-full bg-pastel-surface border border-pastel-border px-3.5 py-2 rounded-xl text-xs font-semibold text-stone-800 focus:outline-none focus:border-brand-500"
-              >
-                <option value="">Sem vínculo (Estudante Avulso)</option>
-                <option
-                  v-for="cls in registeredClasses"
-                  :key="cls.id"
-                  :value="cls.id"
+                <select
+                  v-model="studentForm.classId"
+                  class="w-full bg-pastel-surface border border-pastel-border px-3.5 py-2 rounded-xl text-xs font-semibold text-stone-800 focus:outline-none focus:border-brand-500"
                 >
-                  {{ cls.name }} ({{ cls.shift }})
-                </option>
-              </select>
+                  <option value="">Sem vínculo (Estudante Avulso)</option>
+                  <option
+                    v-for="cls in registeredClasses"
+                    :key="cls.id"
+                    :value="cls.id"
+                  >
+                    {{ cls.name }} - {{ cls.shift }} ({{ cls.grade }})
+                  </option>
+                </select>
             </div>
 
             <div>
@@ -382,12 +508,13 @@
             />
           </div>
 
+          <!-- Seção de Diretrizes do PEI -->
           <div
             v-if="studentForm.isPei"
             class="p-5 rounded-2xl bg-amber-50/60 border border-amber-200/90 space-y-4 animate-in fade-in"
           >
             <div class="flex items-center gap-2 pb-2 border-b border-amber-200">
-              <Sparkles class="w-4 h-4 text-brand-600" />
+              <Sparkles class="w-4 h-4 text-amber-600" />
               <h4 class="text-xs font-black text-amber-900 uppercase tracking-wider">
                 Diretrizes do PEI (Plano Educacional Individualizado)
               </h4>
@@ -444,22 +571,59 @@
                 ></textarea>
               </div>
             </div>
+          </div>
+
+          <!-- Seção de Criar Metas (Para com PEI ou sem PEI) -->
+          <div
+            v-if="studentForm.hasGoals"
+            class="p-5 rounded-2xl bg-emerald-50/60 border border-emerald-200/90 space-y-4 animate-in fade-in"
+          >
+            <div class="flex items-center justify-between pb-2 border-b border-emerald-200">
+              <div class="flex items-center gap-2">
+                <Target class="w-4 h-4 text-emerald-600" />
+                <h4 class="text-xs font-black text-emerald-900 uppercase tracking-wider">
+                  Metas e Objetivos Pedagógicos (Curto e Médio Prazo)
+                </h4>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-emerald-900">Classificação:</span>
+                <select
+                  v-model="studentForm.goalType"
+                  class="bg-white border border-emerald-300 rounded-lg px-2.5 py-1 text-xs font-bold text-emerald-800 focus:outline-none focus:border-emerald-500"
+                >
+                  <option value="Desenvolvimento PEI">Desenvolvimento PEI</option>
+                  <option value="Desenvolvimento Típico">Desenvolvimento Típico</option>
+                </select>
+              </div>
+            </div>
 
             <div>
-              <label class="block text-xs font-bold text-amber-900 uppercase tracking-wider mb-1">
-                Metas e Objetivos Pedagógicos (Curto e Médio Prazo)
+              <label class="block text-xs font-bold text-emerald-900 uppercase tracking-wider mb-1">
+                Descrição das Metas (uma por linha ou separadas por ponto e vírgula)
               </label>
               <textarea
                 v-model="studentForm.peiGoals"
-                rows="2"
-                placeholder="Ex: Meta 1: Concluir atividades autônomas de 20min; Meta 2: Fortalecer interação em pares..."
-                class="w-full bg-white border border-amber-200 p-2.5 rounded-xl text-xs text-stone-800 focus:outline-none focus:border-brand-500"
+                rows="3"
+                placeholder="Ex: Meta 1: Concluir atividades autônomas de 20min;&#10;Meta 2: Fortalecer interação em pares e comunicação verbal;&#10;Meta 3: Realizar leitura compreensiva com apoio visual..."
+                class="w-full bg-white border border-emerald-200 p-2.5 rounded-xl text-xs text-stone-800 focus:outline-none focus:border-emerald-500 placeholder:text-stone-400"
               ></textarea>
+              <p class="text-[11px] text-emerald-700 mt-1">
+                Essas metas serão sincronizadas com a aba <strong>Acompanhamento</strong> para avaliação de status (Atingida / Em Progresso).
+              </p>
             </div>
           </div>
 
           <div class="pt-3 flex justify-end gap-3 border-t border-pastel-border/70">
             <button
+              v-if="editingStudentId"
+              type="button"
+              @click="resetStudentForm"
+              class="px-4 py-2 rounded-xl border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-50 transition-all"
+            >
+              Cancelar Edição
+            </button>
+            <button
+              v-else
               type="button"
               @click="resetStudentForm"
               class="px-4 py-2 rounded-xl border border-pastel-border text-xs font-bold text-stone-600 hover:bg-stone-50"
@@ -468,10 +632,11 @@
             </button>
             <button
               type="submit"
-              class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md shadow-brand-500/20 transition-all flex items-center gap-2"
+              :disabled="isSubmitting"
+              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-md shadow-emerald-600/25 transition-all flex items-center gap-2 cursor-pointer"
             >
               <Check class="w-4 h-4" />
-              <span>Salvar Estudante</span>
+              <span>{{ editingStudentId ? 'Atualizar Aluno' : 'Salvar Aluno' }}</span>
             </button>
           </div>
         </form>
@@ -480,7 +645,7 @@
       <div class="space-y-4">
         <div class="bg-white p-5 rounded-2xl border border-pastel-border shadow-soft space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="font-black text-sm text-stone-900">Estudantes Cadastrados</h3>
+            <h3 class="font-black text-sm text-stone-900">Alunos Cadastrados</h3>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-100 text-brand-700">
               {{ studentList.length }} alunos
             </span>
@@ -490,33 +655,50 @@
             <div
               v-for="st in studentList"
               :key="st.id"
-              class="p-3 rounded-xl border border-pastel-border bg-pastel-surface/40 hover:border-brand-300 transition-all flex items-center justify-between"
+              :class="[
+                'p-3 rounded-xl border transition-all flex items-center justify-between gap-2',
+                editingStudentId === st.id || editingStudentId === st.numericId
+                  ? 'border-brand-500 bg-brand-50/60 ring-2 ring-brand-500/20'
+                  : 'border-pastel-border bg-pastel-surface/40 hover:border-brand-300'
+              ]"
             >
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-full bg-brand-100 border border-brand-200 flex items-center justify-center text-brand-800 font-extrabold text-xs">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-full bg-brand-100 border border-brand-200 flex-shrink-0 flex items-center justify-center text-brand-800 font-extrabold text-[11px]">
                   {{ st.initials }}
                 </div>
-                <div>
-                  <h4 class="text-xs font-bold text-stone-900 leading-tight">{{ st.name }}</h4>
-                  <p class="text-[10.5px] text-stone-500">{{ st.className || 'Sem turma' }}</p>
+                <div class="min-w-0">
+                  <h4 class="text-xs font-bold text-stone-900 truncate leading-tight">{{ st.name }}</h4>
+                  <p class="text-[10.5px] text-stone-500 truncate">{{ st.className || 'Sem turma' }}</p>
                 </div>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <!-- Botão Editar com Ícone de Lápis -->
+                <button
+                  type="button"
+                  @click="editStudent(st)"
+                  class="text-[10.5px] font-bold text-stone-700 bg-white hover:bg-brand-50 hover:text-brand-700 border border-pastel-border px-2 py-1 rounded-lg flex items-center gap-1 transition-all shadow-xs"
+                  title="Editar dados deste estudante"
+                >
+                  <Pencil class="w-3.5 h-3.5 text-stone-500" />
+                  <span class="hidden sm:inline">Editar</span>
+                </button>
+
                 <router-link
                   to="/ged"
-                  class="text-[10.5px] font-bold text-brand-700 bg-brand-50 hover:bg-brand-500 hover:text-white border border-brand-200/80 px-2.5 py-1 rounded-lg flex items-center gap-1.5 transition-all shadow-xs"
+                  class="text-[10.5px] font-bold text-brand-700 bg-brand-50 hover:bg-brand-500 hover:text-white border border-brand-200/80 px-2 py-1 rounded-lg flex items-center gap-1 transition-all shadow-xs"
                   title="Ver e incluir documentos deste estudante no GED"
                 >
                   <FolderArchive class="w-3.5 h-3.5" />
-                  <span>{{ getDocumentsByStudent(st.id).length }} GED</span>
+                  <span>{{ getDocumentsByStudent(st.id).length }}</span>
                 </router-link>
+
                 <span
                   :class="[
                     'text-[10px] font-bold px-2 py-0.5 rounded-full',
                     st.hasSpecialNeeds ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-600'
                   ]"
                 >
-                  {{ st.hasSpecialNeeds ? 'PEI Ativo' : 'Regular' }}
+                  {{ st.hasSpecialNeeds ? 'PEI' : 'Regular' }}
                 </span>
               </div>
             </div>
@@ -533,8 +715,8 @@
             <p class="text-xs text-pastel-muted">Avaliação rápida da eficácia de recursos assistivos e metodologias inclusivas</p>
           </div>
 
-          <div class="flex items-center gap-2">
-            <label class="text-xs font-bold text-stone-700">Aluno Selecionado:</label>
+          <div v-if="studentsWithPei.length > 0" class="flex items-center gap-2">
+            <label class="text-xs font-bold text-stone-700">Aluno com PEI:</label>
             <select
               v-model="selectedStudentForScore"
               class="bg-pastel-surface border border-pastel-border px-3 py-1.5 rounded-xl text-xs font-bold text-stone-800 focus:outline-none focus:border-brand-500"
@@ -544,13 +726,19 @@
                 :key="st.id"
                 :value="st.id"
               >
-                {{ st.name }} ({{ st.inclusiveProfile }})
+                {{ st.name }} ({{ st.inclusiveProfile || 'PEI' }})
               </option>
             </select>
           </div>
         </div>
 
-        <div v-if="currentStudent" class="space-y-6">
+        <div v-if="studentsWithPei.length === 0" class="text-center py-12 bg-pastel-surface/40 rounded-2xl border border-dashed border-pastel-border space-y-2">
+          <Activity class="w-8 h-8 text-stone-400 mx-auto" />
+          <p class="text-xs font-bold text-stone-700">Nenhum estudante com Protocolo PEI ativo</p>
+          <p class="text-[11px] text-pastel-muted">Cadastre ou edite um estudante ativando a flag 'Protocolo PEI' para avaliar scores de adaptações.</p>
+        </div>
+
+        <div v-else-if="currentStudent" class="space-y-6">
           <div class="p-4 rounded-2xl bg-brand-50/60 border border-brand-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3">
               <div class="w-12 h-12 rounded-2xl bg-brand-500 text-white flex items-center justify-center font-black text-sm shadow-sm">
@@ -580,7 +768,7 @@
               </h4>
               <button
                 @click="openNewAdaptationRow"
-                class="px-3 py-1 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs"
+                class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
               >
                 <Plus class="w-3.5 h-3.5" />
                 <span>Nova Adaptação</span>
@@ -662,8 +850,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { initialStudents, initialClasses } from '../data/mockData.js'
+import { ref, computed, watch, onMounted } from 'vue'
 import {
   Users,
   UserPlus,
@@ -679,31 +866,32 @@ import {
   Clock,
   AlertCircle,
   Plus,
-  FolderArchive
+  FolderArchive,
+  Pencil,
+  Target,
+  Trash2,
+  ChevronRight
 } from 'lucide-vue-next'
 import { useStudents } from '../composables/useStudents'
 import { useGed } from '../composables/useGed'
+import { turmasApi, scoreApi } from '../services/api'
+import { useModalDialog } from '../composables/useModalDialog'
 
-const { students: studentList, addStudent } = useStudents()
+const { students: studentList, addStudent, updateStudent, fetchStudents } = useStudents()
 const { getDocumentsByStudent } = useGed()
+const { alertSuccess, alertDanger, alertWarning, confirmDanger } = useModalDialog()
 
 const activeTab = ref('turma')
 const isDragging = ref(false)
 const fileInputRef = ref(null)
+const rawImportFile = ref(null)
 const importedFile = ref(null)
 const importedCount = ref(0)
+const isSubmitting = ref(false)
+const editingStudentId = ref(null)
+const editingClassId = ref(null)
 
-const registeredClasses = ref([
-  ...initialClasses,
-  {
-    id: 'turma-pub-1',
-    name: '4º Ano B - Fundamental I',
-    shift: 'Matutino',
-    networkType: 'Pública',
-    totalStudents: 28,
-    characteristics: 'Turma participativa com ritmo dinâmico. Presença de 2 alunos com adaptação sensorial.'
-  }
-])
+const registeredClasses = ref([])
 
 const classForm = ref({
   networkType: 'Pública',
@@ -721,6 +909,8 @@ const studentForm = ref({
   guardian: '',
   allergies: '',
   isPei: true,
+  hasGoals: true,
+  goalType: 'Desenvolvimento PEI',
   peiCid: '',
   peiSkills: '',
   peiBarriers: '',
@@ -728,66 +918,19 @@ const studentForm = ref({
   peiGoals: ''
 })
 
-const selectedStudentForScore = ref(initialStudents[0].id)
-
-const adaptationsMock = ref([
-  {
-    studentId: 'alu-01',
-    id: 'ad-1',
-    title: 'Time Timer visual de contagem regressiva',
-    category: 'Tecnologia Assistiva / Sensorial',
-    score: 5,
-    notes: 'Aumentou a previsibilidade das transições e reduziu a ansiedade.',
-    updatedAt: '12/03/2026'
-  },
-  {
-    studentId: 'alu-01',
-    id: 'ad-2',
-    title: 'Divisão de instruções em micro-etapas (máx. 2 ordens)',
-    category: 'Metodologia / Comunicação',
-    score: 5,
-    notes: 'Excelente compreensão ao utilizar o checklist impresso.',
-    updatedAt: '10/03/2026'
-  },
-  {
-    studentId: 'alu-01',
-    id: 'ad-3',
-    title: 'Abafador de ruído em atividades de grupo',
-    category: 'Recurso Ambiental',
-    score: 3,
-    notes: 'Funciona bem no início, mas o aluno retirou após 20 minutos.',
-    updatedAt: '08/03/2026'
-  },
-  {
-    studentId: 'alu-02',
-    id: 'ad-4',
-    title: 'Prancha didática em alto contraste (fundo escuro)',
-    category: 'Recurso Visual',
-    score: 5,
-    notes: 'Leitura rápida sem queixa de fadiga visual.',
-    updatedAt: '14/03/2026'
-  },
-  {
-    studentId: 'alu-02',
-    id: 'ad-5',
-    title: 'Plano inclinado para suporte de cadernos',
-    category: 'Ergonomia Assistiva',
-    score: 3,
-    notes: 'Necessita ajuste de altura da carteira.',
-    updatedAt: '11/03/2026'
-  }
-])
+const selectedStudentForScore = ref('')
+const adaptationsList = ref([])
 
 const studentsWithPei = computed(() => {
-  return studentList.value.filter(s => s.hasSpecialNeeds)
+  return studentList.value.filter(s => Boolean(s.hasSpecialNeeds || s.isPei))
 })
 
 const currentStudent = computed(() => {
-  return studentList.value.find(s => s.id === selectedStudentForScore.value)
+  return studentsWithPei.value.find(s => s.id === selectedStudentForScore.value || s.numericId === Number(selectedStudentForScore.value))
 })
 
 const currentStudentAdaptations = computed(() => {
-  return adaptationsMock.value.filter(a => a.studentId === selectedStudentForScore.value)
+  return adaptationsList.value
 })
 
 const currentStudentScoreAverage = computed(() => {
@@ -796,6 +939,115 @@ const currentStudentScoreAverage = computed(() => {
   const sum = items.reduce((acc, curr) => acc + (curr.score * 20), 0)
   return Math.round(sum / items.length)
 })
+
+async function loadClasses() {
+  try {
+    const data = await turmasApi.list()
+    registeredClasses.value = Array.isArray(data) ? data : []
+    if (registeredClasses.value.length > 0 && !studentForm.value.classId) {
+      studentForm.value.classId = registeredClasses.value[0].id
+    }
+  } catch (err) {
+    console.error('Erro ao carregar turmas:', err)
+  }
+}
+
+async function loadScoresForStudent(studentId) {
+  if (!studentId) return
+  try {
+    const scores = await scoreApi.listByStudent(studentId)
+    adaptationsList.value = Array.isArray(scores) ? scores : []
+  } catch (err) {
+    console.error('Erro ao carregar score de adaptações:', err)
+  }
+}
+
+watch(selectedStudentForScore, (newId) => {
+  if (newId) {
+    loadScoresForStudent(newId)
+  }
+})
+
+watch(studentsWithPei, (list) => {
+  if (list.length > 0) {
+    if (!selectedStudentForScore.value || !list.some(s => s.id === selectedStudentForScore.value || s.numericId === Number(selectedStudentForScore.value))) {
+      selectedStudentForScore.value = list[0].id
+    }
+  } else {
+    selectedStudentForScore.value = ''
+    adaptationsList.value = []
+  }
+}, { immediate: true })
+
+function togglePei() {
+  studentForm.value.isPei = !studentForm.value.isPei
+  if (studentForm.value.isPei) {
+    studentForm.value.goalType = 'Desenvolvimento PEI'
+  } else if (studentForm.value.goalType === 'Desenvolvimento PEI') {
+    studentForm.value.goalType = 'Desenvolvimento Típico'
+  }
+}
+
+function matchClassId(st) {
+  if (!st) return registeredClasses.value[0]?.id || ''
+  if (!registeredClasses.value || registeredClasses.value.length === 0) return st.classId || ''
+  
+  if (st.classId) {
+    const byId = registeredClasses.value.find(c => c.id === st.classId || String(c.numericId) === String(st.classId))
+    if (byId) return byId.id
+  }
+
+  const num = st.turmaDbId || st.numericClassId || (st.classId && !isNaN(st.classId) ? Number(st.classId) : null)
+  if (num) {
+    const byNum = registeredClasses.value.find(c => c.numericId === Number(num) || c.id === `turma-${num}`)
+    if (byNum) return byNum.id
+  }
+
+  if (st.className) {
+    const byName = registeredClasses.value.find(c => c.name?.toLowerCase().trim() === st.className?.toLowerCase().trim())
+    if (byName) return byName.id
+  }
+
+  return registeredClasses.value[0]?.id || st.classId || ''
+}
+
+function editStudent(st) {
+  editingStudentId.value = st.numericId || st.id
+  const hasPei = Boolean(st.hasSpecialNeeds || st.isPei)
+  const goalsArr = Array.isArray(st.goals) ? st.goals : []
+  const hasGoalsList = goalsArr.length > 0 || Boolean(st.peiGoals)
+  const defaultType = goalsArr[0]?.type || (hasPei ? 'Desenvolvimento PEI' : 'Desenvolvimento Típico')
+
+  let goalsText = ''
+  if (goalsArr.length > 0) {
+    goalsText = goalsArr.map(g => typeof g === 'string' ? g : g.description).join('\n')
+  } else if (typeof st.peiGoals === 'string') {
+    goalsText = st.peiGoals
+  }
+
+  let cidText = st.peiDetails?.cid || st.cid || (hasPei ? st.inclusiveProfile : '') || ''
+  let skillsText = st.peiDetails?.adaptations?.methodology || (Array.isArray(st.skills) ? st.skills.join(', ') : st.skills) || ''
+  let barriersText = Array.isArray(st.peiDetails?.barriers) ? st.peiDetails.barriers.join(', ') : (Array.isArray(st.barriers) ? st.barriers.join(', ') : (st.barriers || ''))
+  let assistiveText = Array.isArray(st.peiDetails?.assistiveTech) ? st.peiDetails.assistiveTech.join(', ') : (Array.isArray(st.assistiveTech) ? st.assistiveTech.join(', ') : (st.assistiveTech || ''))
+
+  studentForm.value = {
+    name: st.name || '',
+    birthDate: st.birthDate || '',
+    classId: matchClassId(st),
+    guardian: st.guardian || st.guardianContact || '',
+    allergies: st.allergies || '',
+    isPei: hasPei,
+    hasGoals: hasGoalsList || true,
+    goalType: defaultType,
+    peiCid: cidText,
+    peiSkills: skillsText,
+    peiBarriers: barriersText,
+    peiAssistive: assistiveText,
+    peiGoals: goalsText
+  }
+
+  window.scrollTo({ top: 120, behavior: 'smooth' })
+}
 
 function handleFileDrop(e) {
   isDragging.value = false
@@ -810,35 +1062,89 @@ function handleFileSelect(e) {
 
 function processFile(file) {
   if (!file) return
-  const validExtensions = ['.docx', '.pdf']
+  const validExtensions = ['.docx', '.txt', '.pdf']
   const hasValidExt = validExtensions.some(ext => file.name.toLowerCase().endsWith(ext))
   if (!hasValidExt) {
-    alert('Por favor, envie um arquivo com extensão .docx ou .pdf')
+    alertWarning({
+      title: 'Formato Não Suportado',
+      message: 'Por favor, envie um arquivo de lista de chamada com extensão .docx, .txt ou .pdf.'
+    })
     return
   }
+  rawImportFile.value = file
   importedFile.value = {
     name: file.name,
     sizeFormatted: (file.size / 1024).toFixed(1) + ' KB'
   }
-  importedCount.value = Math.floor(Math.random() * 12) + 18
+  importedCount.value = 25
   classForm.value.totalStudents = importedCount.value
 }
 
-function saveClass() {
-  const newClass = {
-    id: 'turma-' + Date.now(),
-    name: classForm.value.name,
-    shift: classForm.value.shift,
-    networkType: classForm.value.networkType,
-    totalStudents: classForm.value.totalStudents,
-    characteristics: classForm.value.characteristics || 'Turma cadastrada via Bússola.'
+function editClass(cls) {
+  if (!cls) return
+  editingClassId.value = cls.id || cls.numericId
+  classForm.value = {
+    networkType: cls.networkType || 'Pública',
+    name: cls.name || '',
+    grade: cls.grade || '1º ao 5º Ano (Fund. I)',
+    shift: cls.shift || 'Matutino',
+    totalStudents: cls.capacity || cls.totalStudents || 25,
+    characteristics: cls.characteristics || ''
   }
-  registeredClasses.value.unshift(newClass)
-  resetClassForm()
-  alert('Turma cadastrada com sucesso!')
+  window.scrollTo({ top: 100, behavior: 'smooth' })
+}
+
+async function saveClass() {
+  if (!classForm.value.name.trim()) {
+    await alertWarning({
+      title: 'Nome Obrigatório',
+      message: 'Por favor, informe o nome da turma antes de salvar.'
+    })
+    return
+  }
+
+  isSubmitting.value = true
+  try {
+    if (editingClassId.value) {
+      await turmasApi.update(editingClassId.value, classForm.value)
+      await loadClasses()
+      resetClassForm()
+      await alertSuccess({
+        title: 'Turma Atualizada',
+        message: 'Informações da turma atualizadas com sucesso!'
+      })
+    } else {
+      const created = await turmasApi.create(classForm.value)
+      
+      // Se anexou arquivo de lista de chamada, importa automaticamente os alunos
+      if (rawImportFile.value && created.numericId) {
+        try {
+          await turmasApi.importStudents(created.numericId, rawImportFile.value)
+          await fetchStudents()
+        } catch (impErr) {
+          console.warn('Alerta na importação de alunos:', impErr)
+        }
+      }
+
+      await loadClasses()
+      resetClassForm()
+      await alertSuccess({
+        title: 'Turma Cadastrada',
+        message: 'Turma cadastrada com sucesso e vinculada ao ano letivo 2026!'
+      })
+    }
+  } catch (err) {
+    await alertDanger({
+      title: editingClassId.value ? 'Erro ao Atualizar Turma' : 'Erro ao Cadastrar Turma',
+      message: err.message || 'Erro de conexão ao salvar turma.'
+    })
+  } finally {
+    isSubmitting.value = false
+  }
 }
 
 function resetClassForm() {
+  editingClassId.value = null
   classForm.value = {
     networkType: 'Pública',
     name: '',
@@ -847,38 +1153,103 @@ function resetClassForm() {
     totalStudents: 25,
     characteristics: ''
   }
+  rawImportFile.value = null
   importedFile.value = null
   importedCount.value = 0
 }
 
-function saveStudent() {
-  const foundClass = registeredClasses.value.find(c => c.id === studentForm.value.classId)
-  const newStudent = {
-    id: 'alu-' + Date.now(),
-    name: studentForm.value.name,
-    initials: studentForm.value.name.split(' ').map(n => n[0]).slice(0, 2).join(''),
-    birthDate: studentForm.value.birthDate,
-    classId: studentForm.value.classId,
-    className: foundClass ? foundClass.name : 'Sem vínculo',
-    guardian: studentForm.value.guardian,
-    allergies: studentForm.value.allergies || 'Sem observações',
-    hasSpecialNeeds: studentForm.value.isPei,
-    inclusiveProfile: studentForm.value.isPei ? (studentForm.value.peiCid || 'PEI Cadastrado') : 'Desenvolvimento Típico',
-    peiStatus: studentForm.value.isPei ? 'Atualizado' : 'Não Aplicável'
+async function confirmDeleteClass(cls) {
+  if (!cls) return
+  const confirmed = await confirmDanger({
+    title: 'Excluir Turma',
+    message: `Atenção: Tem certeza que deseja excluir a turma "${cls.name}"?\n\nEsta ação removerá todos os estudantes, planejamentos e registros vinculados a esta turma no banco de dados.`,
+    confirmText: 'Sim, Excluir Turma'
+  })
+  if (!confirmed) return
+
+  try {
+    const targetId = cls.id || cls.numericId
+    await turmasApi.delete(targetId)
+    await Promise.all([
+      loadClasses(),
+      fetchStudents()
+    ])
+    await alertSuccess({
+      title: 'Turma Excluída',
+      message: `Turma "${cls.name}" excluída com sucesso!`
+    })
+  } catch (err) {
+    await alertDanger({
+      title: 'Erro ao Excluir Turma',
+      message: err.message || 'Erro de conexão ao excluir turma.'
+    })
   }
-  addStudent(newStudent)
-  resetStudentForm()
-  alert('Estudante cadastrado com sucesso!')
+}
+
+async function saveStudent() {
+  if (!studentForm.value.name.trim()) {
+    await alertWarning({
+      title: 'Nome Obrigatório',
+      message: 'Por favor, informe o nome do estudante antes de prosseguir.'
+    })
+    return
+  }
+
+  isSubmitting.value = true
+  try {
+    const payload = {
+      name: studentForm.value.name,
+      birthDate: studentForm.value.birthDate || '2015-05-15',
+      classId: studentForm.value.classId,
+      guardian: studentForm.value.guardian || 'Responsável não informado',
+      allergies: studentForm.value.allergies || 'Sem observações',
+      isPei: studentForm.value.isPei,
+      hasGoals: studentForm.value.hasGoals,
+      goalType: studentForm.value.goalType || (studentForm.value.isPei ? 'Desenvolvimento PEI' : 'Desenvolvimento Típico'),
+      peiCid: studentForm.value.peiCid,
+      peiSkills: studentForm.value.peiSkills,
+      peiBarriers: studentForm.value.peiBarriers,
+      peiAssistive: studentForm.value.peiAssistive,
+      peiGoals: studentForm.value.hasGoals ? studentForm.value.peiGoals : '',
+      goals: studentForm.value.hasGoals ? studentForm.value.peiGoals : ''
+    }
+
+    if (editingStudentId.value) {
+      await updateStudent(editingStudentId.value, payload)
+      await alertSuccess({
+        title: 'Estudante Atualizado',
+        message: 'Informações e diretrizes do estudante atualizadas com sucesso!'
+      })
+    } else {
+      await addStudent(payload)
+      await alertSuccess({
+        title: 'Estudante Cadastrado',
+        message: 'Novo estudante cadastrado com sucesso!'
+      })
+    }
+
+    resetStudentForm()
+  } catch (err) {
+    await alertDanger({
+      title: 'Erro ao Salvar Estudante',
+      message: err.message || 'Erro de conexão ao salvar estudante.'
+    })
+  } finally {
+    isSubmitting.value = false
+  }
 }
 
 function resetStudentForm() {
+  editingStudentId.value = null
   studentForm.value = {
     name: '',
     birthDate: '',
-    classId: '',
+    classId: registeredClasses.value[0]?.id || '',
     guardian: '',
     allergies: '',
     isPei: true,
+    hasGoals: true,
+    goalType: 'Desenvolvimento PEI',
     peiCid: '',
     peiSkills: '',
     peiBarriers: '',
@@ -887,22 +1258,43 @@ function resetStudentForm() {
   }
 }
 
-function setScore(item, val) {
+async function setScore(item, val) {
   item.score = val
   item.updatedAt = 'Agora'
+  const targetId = item.numericId || (typeof item.id === 'string' ? item.id.replace('ad-', '') : item.id)
+  try {
+    await scoreApi.update(targetId, { score: val })
+  } catch (err) {
+    console.error('Erro ao atualizar score:', err)
+  }
 }
 
-function openNewAdaptationRow() {
+async function openNewAdaptationRow() {
   const title = prompt('Título do procedimento ou recurso assistivo testado:')
-  if (!title) return
-  adaptationsMock.value.unshift({
-    studentId: selectedStudentForScore.value,
-    id: 'ad-' + Date.now(),
-    title,
-    category: 'Procedimento Pedagógico',
-    score: 5,
-    notes: 'Avaliação inicial registrada.',
-    updatedAt: 'Agora'
-  })
+  if (!title || !selectedStudentForScore.value) return
+
+  try {
+    const created = await scoreApi.create(selectedStudentForScore.value, {
+      title,
+      category: 'Procedimento Pedagógico',
+      score: 5,
+      notes: 'Avaliação inicial registrada via Bússola.'
+    })
+    adaptationsList.value.unshift(created)
+    await alertSuccess({
+      title: 'Adaptação Registrada',
+      message: `O procedimento/recurso "${title}" foi adicionado com sucesso ao score do estudante!`
+    })
+  } catch (err) {
+    await alertDanger({
+      title: 'Erro ao Registrar Score',
+      message: err.message || 'Erro de conexão ao registrar avaliação.'
+    })
+  }
 }
+
+onMounted(() => {
+  loadClasses()
+  fetchStudents()
+})
 </script>

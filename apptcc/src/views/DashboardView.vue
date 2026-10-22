@@ -16,7 +16,7 @@
           <span class="text-amber-100 font-bold uppercase tracking-wide text-[10px]">Guiando sua jornada de planejamento!</span>
         </div>
         <h2 class="text-2xl lg:text-3xl font-black tracking-tight leading-tight">
-          Olá, Profa. Kero Albuquerque! Seu ambiente inclusivo está 94% adaptado.
+          Olá, {{ teacherName }}! Seu ambiente inclusivo está {{ adaptationRate }} adaptado.
         </h2>
         <p class="text-xs lg:text-sm text-brand-50 leading-relaxed font-medium">
           Acompanhamento centralizado de turmas, sequências didáticas DUA e estudantes com Plano Educacional Individualizado (PEI).
@@ -90,7 +90,7 @@
           </router-link>
         </div>
 
-        <div class="space-y-3">
+        <div v-if="recentPlans.length > 0" class="space-y-3">
           <div
             v-for="plan in recentPlans"
             :key="plan.id"
@@ -119,6 +119,10 @@
             </div>
           </div>
         </div>
+        <div v-else class="text-center py-8 bg-pastel-surface/30 rounded-xl border border-dashed border-pastel-border">
+          <p class="text-xs font-bold text-stone-600">Nenhum planejamento registrado ainda.</p>
+          <p class="text-[11px] text-pastel-muted mt-1">Crie sequências didáticas adaptativas alinhadas ao DUA e BNCC.</p>
+        </div>
       </div>
 
       <div class="bg-white rounded-2xl border border-pastel-border shadow-soft p-6 space-y-4">
@@ -130,43 +134,61 @@
           </span>
         </div>
 
-        <div class="space-y-3">
-          <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-1">
+        <div v-if="alerts.length > 0" class="space-y-3">
+          <div
+            v-for="alert in alerts"
+            :key="alert.id"
+            :class="[
+              'p-3.5 rounded-xl border space-y-1',
+              alert.type === 'warning' ? 'bg-amber-50/70 border-amber-200/80' :
+              alert.type === 'success' ? 'bg-emerald-50/70 border-emerald-200/80' :
+              'bg-blue-50/70 border-blue-200/80'
+            ]"
+          >
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-amber-900">Beatriz Vasconcelos</span>
-              <span class="text-[10px] font-bold text-amber-700">Revisão PEI</span>
+              <span
+                :class="[
+                  'text-xs font-bold',
+                  alert.type === 'warning' ? 'text-amber-900' :
+                  alert.type === 'success' ? 'text-emerald-900' :
+                  'text-blue-900'
+                ]"
+              >
+                {{ alert.studentName }}
+              </span>
+              <span
+                :class="[
+                  'text-[10px] font-bold',
+                  alert.type === 'warning' ? 'text-amber-700' :
+                  alert.type === 'success' ? 'text-emerald-700' :
+                  'text-blue-700'
+                ]"
+              >
+                {{ alert.badge }}
+              </span>
             </div>
-            <p class="text-xs text-amber-800 leading-relaxed">
-              Atualização periódica de pranchas em alto contraste e teste de iluminação.
-            </p>
-          </div>
-
-          <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-1">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-emerald-900">Lucas Gabriel Oliveira</span>
-              <span class="text-[10px] font-bold text-emerald-700">Score 5/5</span>
-            </div>
-            <p class="text-xs text-emerald-800 leading-relaxed">
-              Adaptação com Time Timer aumentou a autonomia em 25 minutos contínuos.
-            </p>
-          </div>
-
-          <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80 space-y-1">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-blue-900">Turma 5º Ano A</span>
-              <span class="text-[10px] font-bold text-blue-700">Coletivo</span>
-            </div>
-            <p class="text-xs text-blue-800 leading-relaxed">
-              Organização da sala em pequenos grupos melhorou o engajamento geral.
+            <p
+              :class="[
+                'text-xs leading-relaxed',
+                alert.type === 'warning' ? 'text-amber-800' :
+                alert.type === 'success' ? 'text-emerald-800' :
+                'text-blue-800'
+              ]"
+            >
+              {{ alert.text }}
             </p>
           </div>
         </div>
+        <div v-else class="text-center py-6 bg-pastel-surface/30 rounded-xl border border-dashed border-pastel-border">
+          <p class="text-xs font-bold text-stone-600">Sem alertas pendentes no momento.</p>
+          <p class="text-[11px] text-pastel-muted mt-0.5">Os perfis de estudantes e revisões de PEI estão em dia.</p>
+        </div>
 
         <router-link
-          to="/acompanhamento"
+          to="/forum"
           class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-pastel-surface hover:bg-brand-50 border border-pastel-border text-xs font-bold text-stone-700 hover:text-brand-700 transition-colors"
         >
-          <span>Acessar Timelines de Acompanhamento</span>
+          <span>Acessar Fórum da Comunidade</span>
           <ArrowRight class="w-3.5 h-3.5" />
         </router-link>
       </div>
@@ -240,9 +262,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import JessAvatar2D from '../components/JessAvatar2D.vue'
 import OnboardingModal from '../components/OnboardingModal.vue'
+import { dashboardApi } from '../services/api'
+import { useAuth } from '../composables/useAuth'
 import {
   Users,
   GraduationCap,
@@ -253,79 +277,99 @@ import {
   Sparkles
 } from 'lucide-vue-next'
 
+const { currentUser } = useAuth()
 const isOnboardingOpen = ref(false)
 
-const metricCards = [
+const teacherName = computed(() => currentUser.value?.name || 'Docente')
+const adaptationRate = ref('0.0%')
+
+const metricCards = ref([
   {
-    title: 'Quantidade de Alunos',
-    value: '28',
-    badge: '5 com PEI',
-    subtext: '3 turmas acompanhadas',
+    title: 'Total de Estudantes',
+    value: '0',
+    badge: '0 Turmas Ativas',
+    subtext: 'Matrículas ativas no ano letivo 2026',
     icon: GraduationCap,
     bgClass: 'bg-brand-50',
     textClass: 'text-brand-600',
-    badgeClass: 'bg-brand-100 text-brand-700'
+    badgeClass: 'bg-emerald-50 text-emerald-700'
   },
   {
-    title: 'Turmas Registradas',
-    value: '3',
-    badge: 'Ativas',
-    subtext: 'Públicas e privadas',
+    title: 'Estudantes com PEI',
+    value: '0',
+    badge: '0.0% do corpo discente',
+    subtext: 'Acompanhamento inclusivo ativo',
     icon: Users,
     bgClass: 'bg-amber-50',
     textClass: 'text-amber-600',
-    badgeClass: 'bg-amber-100 text-amber-800'
+    badgeClass: 'bg-amber-50 text-amber-700'
   },
   {
-    title: 'Planejamentos Criados',
-    value: '18',
-    badge: 'DUA & BNCC',
-    subtext: 'Anual, Semanal e PEI',
-    icon: Layers,
+    title: 'Índice de Adaptação DUA',
+    value: '0.0%',
+    badge: 'Métrica Consolidada',
+    subtext: 'Alinhamento com a BNCC e DUA',
+    icon: Activity,
     bgClass: 'bg-orange-50',
     textClass: 'text-orange-600',
-    badgeClass: 'bg-orange-100 text-orange-800'
+    badgeClass: 'bg-emerald-50 text-emerald-700'
   },
   {
-    title: 'Adaptações Ativas',
-    value: '32',
-    badge: '94% Sucesso',
-    subtext: 'Monitoramento contínuo',
-    icon: Activity,
-    bgClass: 'bg-emerald-50',
-    textClass: 'text-emerald-600',
-    badgeClass: 'bg-emerald-100 text-emerald-800'
+    title: 'Planos DUA Validados',
+    value: '0',
+    badge: '0 Ativos',
+    subtext: 'Rotinas com estratégias inclusivas',
+    icon: Layers,
+    bgClass: 'bg-rose-50',
+    textClass: 'text-rose-600',
+    badgeClass: 'bg-brand-50 text-brand-700'
   }
-]
+])
 
-const recentPlans = [
-  {
-    id: 'p-1',
-    title: 'Ciências: Ecossistemas e Cadeias Alimentares',
-    className: '5º Ano A',
-    subject: 'Ciências Naturais',
-    type: 'Semanal',
-    status: 'Em Aplicação'
-  },
-  {
-    id: 'p-2',
-    title: 'Matemática: Frações e Representação Visual',
-    className: '5º Ano A',
-    subject: 'Matemática',
-    type: 'Semanário',
-    status: 'Adaptado DUA'
-  },
-  {
-    id: 'p-3',
-    title: 'Língua Portuguesa: Produção Textual Inclusiva',
-    className: '5º Ano B',
-    subject: 'Língua Portuguesa',
-    type: 'PEI',
-    status: 'Validado AEE'
+const recentPlans = ref([])
+const alerts = ref([])
+
+async function loadDashboardData() {
+  try {
+    const [metricsRes, plansRes, alertsRes] = await Promise.all([
+      dashboardApi.getMetrics().catch(e => {
+        console.warn('Erro ao carregar métricas:', e)
+        return null
+      }),
+      dashboardApi.getRecentPlans().catch(e => {
+        console.warn('Erro ao carregar planos:', e)
+        return null
+      }),
+      dashboardApi.getAlerts().catch(e => {
+        console.warn('Erro ao carregar alertas:', e)
+        return null
+      })
+    ])
+
+    if (metricsRes?.metricCards) {
+      metricCards.value = metricsRes.metricCards.map((card, idx) => ({
+        ...card,
+        icon: idx === 0 ? GraduationCap : idx === 1 ? Users : idx === 2 ? Activity : Layers
+      }))
+      if (metricsRes.metricCards[2]?.value) {
+        adaptationRate.value = String(metricsRes.metricCards[2].value)
+      }
+    }
+
+    if (Array.isArray(plansRes) && plansRes.length > 0) {
+      recentPlans.value = plansRes
+    }
+
+    if (Array.isArray(alertsRes) && alertsRes.length > 0) {
+      alerts.value = alertsRes
+    }
+  } catch (err) {
+    console.error('Erro geral ao inicializar dashboard:', err)
   }
-]
+}
 
 onMounted(() => {
+  loadDashboardData()
   const isDone = localStorage.getItem('bussola_onboarding_done')
   if (!isDone) {
     isOnboardingOpen.value = true

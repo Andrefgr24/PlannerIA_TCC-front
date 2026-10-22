@@ -89,7 +89,7 @@ import {
   LayoutDashboard,
   UserPlus,
   Layers,
-  Activity,
+  MessageSquare,
   Bot,
   ArrowRight
 } from 'lucide-vue-next'
@@ -114,16 +114,16 @@ const guideCards = [
   },
   {
     title: '3. Planejar & Modelos GED',
-    desc: 'Cinco tipos de planejamentos (Anual, Mensal, Semanal, PEI, Semanário) e repositório de documentos.',
+    desc: 'Cinco tipos de planejamentos (Anual, Bimestral/Trimestral, Mensal/Semanal, Diário/Plano de Aula e PEI) com campos exclusivos e repositório GED.',
     path: '/planejar',
     icon: Layers,
     colorClass: 'bg-orange-100 text-orange-700'
   },
   {
-    title: '4. Acompanhamento & Timelines',
-    desc: 'Linhas do tempo do coletivo e de estudantes individuais, compartilhamento e exportação de relatórios.',
-    path: '/acompanhamento',
-    icon: Activity,
+    title: '4. Fórum da Comunidade',
+    desc: 'Espaço aberto e colaborativo para compartilhar relatos pedagógicos, dúvidas didáticas e alinhar práticas com a equipe.',
+    path: '/forum',
+    icon: MessageSquare,
     colorClass: 'bg-emerald-100 text-emerald-700'
   },
   {

@@ -90,22 +90,24 @@ import BrandLogo from './BrandLogo.vue'
 import { useAuth } from '../composables/useAuth'
 import {
   LayoutDashboard,
+  Users,
+  GraduationCap,
   UserPlus,
   Layers,
-  Activity,
-  Sparkles,
+  FolderArchive,
+  MessageSquare,
   Bot,
   HelpCircle,
   LogOut,
-  FolderArchive
+  Sparkles
 } from 'lucide-vue-next'
 
 const $route = useRoute()
 const router = useRouter()
 const { currentUser, logoutTeacher } = useAuth()
 
-const userName = computed(() => currentUser.value?.name || 'Profa. Kero Albuquerque')
-const userInitials = computed(() => currentUser.value?.avatarInitials || 'KA')
+const userName = computed(() => currentUser.value?.name || 'Professor(a)')
+const userInitials = computed(() => currentUser.value?.avatarInitials || 'PR')
 const userSubtitle = computed(() => {
   if (currentUser.value?.areas && currentUser.value.areas.length > 0) {
     return currentUser.value.areas.join(' • ')
@@ -120,10 +122,12 @@ function handleLogout() {
 
 const menuItems = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/cadastrar', label: 'Cadastrar', icon: UserPlus, badge: 'Turma & PEI' },
-  { path: '/planejar', label: 'Planejar', icon: Layers, badge: '5 Tipos' },
-  { path: '/ged', label: 'Central GED', icon: FolderArchive, badge: 'Docs & PEI' },
-  { path: '/acompanhamento', label: 'Acompanhamento', icon: Activity, badge: 'Timelines' },
+  { path: '/turmas', label: 'Gestão de Turmas', icon: Users, badge: 'Visão Geral' },
+  { path: '/estudantes', label: 'Gestão de Alunos', icon: GraduationCap, badge: 'Matriz' },
+  { path: '/cadastrar', label: 'Cadastros', icon: UserPlus, badge: 'Novo' },
+  { path: '/planejar', label: 'Planejar', icon: Layers, badge: 'DUA' },
+  { path: '/ged', label: 'Central GED', icon: FolderArchive, badge: 'Docs' },
+  { path: '/forum', label: 'Fórum da Comunidade', icon: MessageSquare, badge: 'Aberto' },
   { path: '/jess', label: 'JESS (IA)', icon: Bot, badge: 'Chat 2D' },
   { path: '/ajuda', label: 'Ajuda & Guia', icon: HelpCircle }
 ]

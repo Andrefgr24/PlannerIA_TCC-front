@@ -88,13 +88,25 @@
       </div>
 
       <div class="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 border-t border-pastel-border bg-white p-5 sm:px-8">
-        <button
-          @click="sendToHelp"
-          class="flex items-center gap-2 text-xs font-bold text-stone-600 hover:text-brand-600 transition-colors py-2 px-3 rounded-xl hover:bg-stone-50"
-        >
-          <HelpCircle class="w-4 h-4 text-brand-500" />
-          <span>Enviar tutorial para Área de Ajuda</span>
-        </button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button
+            @click="sendToHelp"
+            class="flex items-center gap-1.5 text-xs font-bold text-stone-600 hover:text-brand-600 transition-colors py-2 px-2.5 rounded-xl hover:bg-stone-50"
+            title="Acessar o guia completo na central de ajuda"
+          >
+            <HelpCircle class="w-4 h-4 text-brand-500" />
+            <span>Área de Ajuda</span>
+          </button>
+
+          <button
+            @click="dismissForever"
+            class="flex items-center gap-1.5 text-xs font-extrabold text-stone-500 hover:text-rose-600 hover:bg-rose-50 transition-colors py-2 px-3 rounded-xl border border-stone-200"
+            title="Não exibir este tutorial automaticamente em próximos acessos"
+          >
+            <EyeOff class="w-3.5 h-3.5 text-stone-400 group-hover:text-rose-600" />
+            <span>Não ver novamente</span>
+          </button>
+        </div>
 
         <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
           <button
@@ -142,7 +154,8 @@ import {
   Layers,
   Activity,
   MessageSquare,
-  FileSpreadsheet
+  FileSpreadsheet,
+  EyeOff
 } from 'lucide-vue-next'
 
 const props = defineProps({
@@ -210,7 +223,7 @@ const steps = [
       {
         icon: Layers,
         title: '5 Tipos de Planejamento',
-        desc: 'Anual, Mensal, Semanal, Semanário e PEI guiados pelas diretrizes do DUA.'
+        desc: 'Anual, Bimestral/Trimestral, Mensal/Semanal, Diário/Plano de Aula e PEI com campos únicos.'
       },
       {
         icon: FileSpreadsheet,
@@ -218,13 +231,13 @@ const steps = [
         desc: 'Repositório para armazenar e consultar modelos em .docx e .pdf.'
       },
       {
-        icon: Activity,
-        title: 'Timelines Coletiva & Individual',
-        desc: 'Linha do tempo de turma e estudante, com compartilhamento e exportação de relatórios.'
+        icon: MessageSquare,
+        title: 'Fórum da Comunidade',
+        desc: 'Espaço aberto para troca de práticas, dúvidas e relatos de sala de aula entre docentes e especialistas.'
       }
     ],
-    tipTitle: 'Ações de Compartilhamento',
-    tipText: 'No menu Acompanhamento, gere relatórios executivos para a equipe escolar e compartilhe o progresso com a família.'
+    tipTitle: 'Fórum Colaborativo',
+    tipText: 'No menu Fórum, você pode publicar comentários com ou sem menção a estudantes para alinhar estratégias com a equipe escolar.'
   }
 ]
 
@@ -245,6 +258,12 @@ function closeModal() {
 }
 
 function finishOnboarding() {
+  localStorage.setItem('bussola_onboarding_done', 'true')
+  emit('finish')
+  emit('close')
+}
+
+function dismissForever() {
   localStorage.setItem('bussola_onboarding_done', 'true')
   emit('finish')
   emit('close')

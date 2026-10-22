@@ -31,19 +31,29 @@
       @close="isOnboardingOpen = false"
     />
   </div>
+
+  <!-- Modal Global de Alertas e Confirmações Padronizadas -->
+  <FeedbackModal />
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useAuth } from './composables/useAuth'
 import SidebarLeft from './components/SidebarLeft.vue'
 import HeaderNav from './components/HeaderNav.vue'
 import JessFloatingWidget from './components/JessFloatingWidget.vue'
 import OnboardingModal from './components/OnboardingModal.vue'
+import FeedbackModal from './components/FeedbackModal.vue'
 
 const route = useRoute()
+const { initInactivityTracking } = useAuth()
 const isOnboardingOpen = ref(false)
 const isAuthRoute = computed(() => !!route.meta?.isAuth)
+
+onMounted(() => {
+  initInactivityTracking()
+})
 </script>
 
 <style>

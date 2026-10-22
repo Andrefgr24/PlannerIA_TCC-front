@@ -40,7 +40,7 @@
       <div class="flex items-center gap-3 flex-shrink-0">
         <button
           @click="openUploadModal(null)"
-          class="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 active:scale-95 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-brand-500/25 cursor-pointer"
+          class="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-600/25 cursor-pointer"
         >
           <UploadCloud class="w-4 h-4" />
           <span>Incluir Documento no GED</span>
@@ -227,7 +227,7 @@
       </div>
       <button
         @click="openUploadModal(selectedStudentFilter)"
-        class="text-xs font-bold text-brand-700 underline hover:text-brand-900 flex items-center gap-1"
+        class="text-xs font-bold text-emerald-700 bg-emerald-100/70 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
       >
         <Plus class="w-3.5 h-3.5" />
         <span>Novo documento para este aluno</span>
@@ -333,7 +333,7 @@
             </button>
             <button
               @click="confirmDelete(item)"
-              class="text-stone-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition-colors"
+              class="text-rose-500 hover:text-rose-700 p-1.5 rounded-lg bg-rose-50/60 hover:bg-rose-100 transition-colors border border-rose-200/50 cursor-pointer"
               title="Remover documento"
             >
               <Trash2 class="w-3.5 h-3.5" />
@@ -634,7 +634,7 @@
             <button
               type="submit"
               :disabled="uploadForm.linkToStudent && !uploadForm.studentId"
-              class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shadow-md shadow-brand-500/20 transition-all flex items-center gap-2 cursor-pointer"
+              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition-all flex items-center gap-2 cursor-pointer"
             >
               <Check class="w-4 h-4" />
               <span>Salvar e Vincular no GED</span>
@@ -729,20 +729,30 @@
         </div>
 
         <!-- Footer Actions -->
-        <div class="flex items-center justify-end gap-2 pt-1">
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-pastel-border/60">
           <button
-            @click="activePreview = null"
-            class="px-4 py-2 text-xs font-bold text-stone-600 hover:text-stone-900 rounded-xl"
+            @click="confirmDelete(activePreview); activePreview = null"
+            class="px-3.5 py-2 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+            title="Excluir este documento do repositório"
           >
-            Fechar
+            <Trash2 class="w-4 h-4" />
+            <span>Excluir Documento</span>
           </button>
-          <button
-            @click="downloadItem(activePreview); activePreview = null"
-            class="px-5 py-2.5 bg-brand-500 hover:bg-brand-600 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md shadow-brand-500/20 flex items-center gap-2 cursor-pointer"
-          >
-            <Download class="w-4 h-4" />
-            <span>Baixar Arquivo</span>
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              @click="activePreview = null"
+              class="px-4 py-2 text-xs font-bold text-stone-600 hover:text-stone-900 rounded-xl cursor-pointer"
+            >
+              Fechar
+            </button>
+            <button
+              @click="downloadItem(activePreview); activePreview = null"
+              class="px-5 py-2.5 bg-brand-500 hover:bg-brand-600 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md shadow-brand-500/20 flex items-center gap-2 cursor-pointer"
+            >
+              <Download class="w-4 h-4" />
+              <span>Baixar Arquivo</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -771,6 +781,9 @@ import {
 } from 'lucide-vue-next'
 import { useGed } from '../composables/useGed'
 import { useStudents } from '../composables/useStudents'
+import { useModalDialog } from '../composables/useModalDialog'
+
+const { alertSuccess, alertDanger, alertWarning, confirmDanger } = useModalDialog()
 
 const {
   documents,
@@ -793,6 +806,7 @@ const isUploadModalOpen = ref(false)
 const toastMessage = ref('')
 const isDragging = ref(false)
 const fileInputRef = ref(null)
+const selectedFileRaw = ref(null)
 
 // Form state for document upload
 const uploadForm = ref({
@@ -932,6 +946,7 @@ function onStudentSelectChange() {
 function handleFileSelect(e) {
   const file = e.target.files?.[0]
   if (file) {
+    selectedFileRaw.value = file
     uploadForm.value.selectedFileName = file.name
     uploadForm.value.selectedFileSize = `${(file.size / (1024 * 1024)).toFixed(1)} MB`
     if (!uploadForm.value.title) {
@@ -944,6 +959,7 @@ function handleFileDrop(e) {
   isDragging.value = false
   const file = e.dataTransfer?.files?.[0]
   if (file) {
+    selectedFileRaw.value = file
     uploadForm.value.selectedFileName = file.name
     uploadForm.value.selectedFileSize = `${(file.size / (1024 * 1024)).toFixed(1)} MB`
     if (!uploadForm.value.title) {
@@ -953,85 +969,128 @@ function handleFileDrop(e) {
 }
 
 function removeSelectedFile() {
+  selectedFileRaw.value = null
   uploadForm.value.selectedFileName = ''
   uploadForm.value.selectedFileSize = ''
   if (fileInputRef.value) fileInputRef.value.value = ''
 }
 
-function submitUpload() {
+async function submitUpload() {
   if (!uploadForm.value.title.trim()) {
-    alert('Por favor, informe o título do documento.')
+    await alertWarning({
+      title: 'Título Obrigatório',
+      message: 'Por favor, informe o título do documento para cadastrá-lo no repositório GED.'
+    })
     return
   }
 
-  let studentData = null
-  if (uploadForm.value.linkToStudent && uploadForm.value.studentId) {
-    const student = getStudentById(uploadForm.value.studentId)
-    if (student) {
-      studentData = {
-        studentId: student.id,
-        studentName: student.name,
-        studentClass: student.className,
-        studentInitials: student.initials,
-        studentProfile: student.inclusiveProfile
+  try {
+    let studentData = null
+    if (uploadForm.value.linkToStudent && uploadForm.value.studentId) {
+      const student = getStudentById(uploadForm.value.studentId)
+      if (student) {
+        studentData = {
+          studentId: student.id,
+          studentName: student.name,
+          studentClass: student.className,
+          studentInitials: student.initials,
+          studentProfile: student.inclusiveProfile
+        }
       }
     }
-  }
 
-  const newDoc = addDocument({
-    title: uploadForm.value.title,
-    category: uploadForm.value.category,
-    format: uploadForm.value.format,
-    tag: uploadForm.value.tag || 'Inclusão & DUA',
-    guidelines: uploadForm.value.guidelines,
-    fileName: uploadForm.value.selectedFileName || `${uploadForm.value.title.toLowerCase().replace(/\s+/g, '-')}.pdf`,
-    fileSize: uploadForm.value.selectedFileSize || '1.8 MB',
-    ...(studentData || {
-      studentId: null,
-      studentName: null,
-      studentClass: null,
-      studentInitials: null,
-      studentProfile: null
+    const payload = {
+      title: uploadForm.value.title,
+      category: uploadForm.value.category,
+      format: uploadForm.value.format,
+      tag: uploadForm.value.tag || 'Inclusão & DUA',
+      guidelines: uploadForm.value.guidelines,
+      studentId: (uploadForm.value.linkToStudent && uploadForm.value.studentId) ? uploadForm.value.studentId : null
+    }
+
+    const newDoc = await addDocument(payload, selectedFileRaw.value)
+
+    isUploadModalOpen.value = false
+    selectedFileRaw.value = null
+
+    // Feedback modal and toast
+    const successMsg = (studentData || newDoc?.studentName)
+      ? `Documento "${newDoc?.title || uploadForm.value.title}" vinculado com sucesso ao estudante ${studentData?.studentName || newDoc?.studentName}!`
+      : `Documento "${newDoc?.title || uploadForm.value.title}" adicionado como modelo institucional!`
+
+    toastMessage.value = successMsg
+    setTimeout(() => {
+      toastMessage.value = ''
+    }, 4000)
+
+    await alertSuccess({
+      title: 'Documento Gravado no GED',
+      message: successMsg
     })
-  })
-
-  isUploadModalOpen.value = false
-
-  // Feedback toast
-  if (studentData) {
-    toastMessage.value = `Documento "${newDoc.title}" vinculado com sucesso ao aluno ${studentData.studentName}!`
-  } else {
-    toastMessage.value = `Documento "${newDoc.title}" adicionado como modelo institucional!`
+  } catch (err) {
+    console.error('Erro no upload do documento:', err)
+    await alertDanger({
+      title: 'Erro no Upload',
+      message: 'Erro ao enviar documento: ' + (err.message || 'Verifique sua conexão e tente novamente.')
+    })
   }
-
-  setTimeout(() => {
-    toastMessage.value = ''
-  }, 4000)
 }
 
 function previewItem(item) {
   activePreview.value = item
 }
 
-function downloadItem(item) {
-  incrementDownloads(item.id)
-  toastMessage.value = `Download concluído: ${item.title} (${item.format})`
-  setTimeout(() => {
-    toastMessage.value = ''
-  }, 3500)
-}
-
-function confirmDelete(item) {
-  const confirmMsg = item.studentName
-    ? `Deseja realmente remover o documento "${item.title}" vinculado a ${item.studentName}?`
-    : `Deseja realmente remover o documento geral "${item.title}"?`
-
-  if (window.confirm(confirmMsg)) {
-    removeDocument(item.id)
-    toastMessage.value = `Documento "${item.title}" removido do GED.`
+async function downloadItem(item) {
+  try {
+    await incrementDownloads(item.id)
+    toastMessage.value = `Download concluído: ${item.title} (${item.format})`
     setTimeout(() => {
       toastMessage.value = ''
-    }, 3000)
+    }, 3500)
+
+    if (item.urlArquivo) {
+      const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1').replace(/\/api\/v1\/?$/, '')
+      const fullUrl = item.urlArquivo.startsWith('http') 
+        ? item.urlArquivo 
+        : `${baseUrl}${item.urlArquivo.startsWith('/') ? '' : '/'}${item.urlArquivo}`
+      window.open(fullUrl, '_blank')
+    }
+  } catch (err) {
+    console.error('Erro ao baixar documento:', err)
+  }
+}
+
+async function confirmDelete(item) {
+  if (!item) return
+  const confirmMsg = item.studentName
+    ? `Deseja realmente remover o documento "${item.title}" vinculado a ${item.studentName}?\n\nEsta ação removerá o arquivo permanentemente do sistema.`
+    : `Deseja realmente remover o documento geral "${item.title}"?\n\nEsta ação removerá o arquivo permanentemente do sistema.`
+
+  const confirmed = await confirmDanger({
+    title: 'Excluir Documento',
+    message: confirmMsg,
+    confirmText: 'Sim, Excluir Documento'
+  })
+
+  if (confirmed) {
+    try {
+      await removeDocument(item.id)
+      toastMessage.value = `Documento "${item.title}" removido do GED.`
+      setTimeout(() => {
+        toastMessage.value = ''
+      }, 3000)
+
+      await alertSuccess({
+        title: 'Documento Removido',
+        message: `O documento "${item.title}" foi excluído com sucesso do GED.`
+      })
+    } catch (err) {
+      console.error('Erro ao remover documento:', err)
+      await alertDanger({
+        title: 'Erro ao Excluir',
+        message: 'Erro ao remover documento: ' + (err.message || 'Tente novamente.')
+      })
+    }
   }
 }
 </script>

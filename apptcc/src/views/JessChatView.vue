@@ -183,7 +183,7 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, onMounted, watch } from 'vue'
 import JessAvatar2D from '../components/JessAvatar2D.vue'
 import {
   Plus,
@@ -191,106 +191,29 @@ import {
   Send,
   Sparkles
 } from 'lucide-vue-next'
+import { iaApi } from '../services/api'
 
 const searchChatQuery = ref('')
-const activeConversationId = ref('conv-1')
+const activeConversationId = ref(null)
 const inputQuery = ref('')
 const isThinking = ref(false)
 const chatScrollRef = ref(null)
 
-const conversations = ref([
-  {
-    id: 'conv-1',
-    title: 'Adaptação de Frações - Beatriz',
-    category: 'Baixa Visão',
-    time: 'Hoje, 10:20',
-    lastMessage: 'Utilizar círculos de frações em alto contraste...'
-  },
-  {
-    id: 'conv-2',
-    title: 'Rotina Sensorial e Time Timer - Lucas',
-    category: 'TEA Nível 1',
-    time: 'Ontem',
-    lastMessage: 'A divisão em blocos de 20 minutos reduziu a sobrecarga...'
-  },
-  {
-    id: 'conv-3',
-    title: 'Planejamento Semanal Ciências 5º A',
-    category: 'DUA Coletivo',
-    time: '12/03',
-    lastMessage: 'Sequência com 3 momentos DUA estruturada...'
-  },
-  {
-    id: 'conv-4',
-    title: 'Avaliação em Duplas - Turma 6º B',
-    category: 'Metodologia Ativa',
-    time: '08/03',
-    lastMessage: 'Critérios formativos acordados com a coordenação.'
-  }
-])
-
-const messagesMap = ref({
-  'conv-1': [
-    {
-      id: 'm1',
-      sender: 'jess',
-      text: 'Olá, Profa. Kero! Estou analisando o PEI da Beatriz Vasconcelos (Baixa Visão). Em que posso te guiar hoje para a aula de frações?'
-    },
-    {
-      id: 'm2',
-      sender: 'user',
-      text: 'Gostaria de sugestões para adaptar a introdução ao conceito de frações equivalentes.'
-    },
-    {
-      id: 'm3',
-      sender: 'jess',
-      text: 'Perfeito! Para garantir acessibilidade sem descaracterizar o objetivo da BNCC (EF05MA07), sugiro uma abordagem multimodal:',
-      cardData: {
-        title: 'Proposta DUA para Frações - Baixa Visão',
-        points: [
-          'Representação Tátil: Círculos fracionários com ranhuras em relevo ou peças emborrachadas.',
-          'Alto Contraste: Fichas com fundo azul marinho escuro e números em amarelo ouro (tamanho mínimo 24pt).',
-          'Mediação em Dupla: Colega leitor para apoiar na identificação dos enunciados gráficos.',
-          'Expressão: Permitir que a Beatriz explique verbalmente a equivalência utilizando o material concreto.'
-        ]
-      }
-    }
-  ],
-  'conv-2': [
-    {
-      id: 'm4',
-      sender: 'jess',
-      text: 'Aqui está o histórico do atendimento ao Lucas Gabriel. Como podemos calibrar as transições de aula esta semana?'
-    }
-  ],
-  'conv-3': [
-    {
-      id: 'm5',
-      sender: 'jess',
-      text: 'Planejamento semanal de Ciências para o 5º Ano A. As diretrizes do DUA estão integradas com foco em sustentabilidade.'
-    }
-  ],
-  'conv-4': [
-    {
-      id: 'm6',
-      sender: 'jess',
-      text: 'Registros de avaliação formativa colaborativa da Turma 6º Ano B arquivados e disponíveis para consulta.'
-    }
-  ]
-})
+const conversations = ref([])
+const messagesMap = ref({})
 
 const promptSuggestions = [
-  'Como adaptar avaliação para aluno com dislexia?',
-  'Sugerir rotina sensorial para momento de agitação',
-  'Criar 3 metas para PEI de matemática',
-  'Estratégias DUA para leitura em voz alta'
+  'Decodificar código BNCC EF05CI02 e gerar plano de ação',
+  'Decodificar EF01MA06 com adaptações PEI em 3 níveis',
+  'Como adaptar atividade para o aluno Lucas Gabriel (TEA)?',
+  'Explicar os 2 fluxos da tela de Planejamento da Bússola'
 ]
 
 const filteredConversations = computed(() => {
   if (!searchChatQuery.value.trim()) return conversations.value
   return conversations.value.filter(c =>
-    c.title.toLowerCase().includes(searchChatQuery.value.toLowerCase()) ||
-    c.category.toLowerCase().includes(searchChatQuery.value.toLowerCase())
+    (c.title || '').toLowerCase().includes(searchChatQuery.value.toLowerCase()) ||
+    (c.category || '').toLowerCase().includes(searchChatQuery.value.toLowerCase())
   )
 })
 
@@ -302,23 +225,53 @@ const currentMessages = computed(() => {
   return messagesMap.value[activeConversationId.value] || []
 })
 
-function startNewConversation() {
-  const newId = 'conv-' + Date.now()
-  conversations.value.unshift({
-    id: newId,
-    title: 'Nova Consulta Pedagógica',
-    category: 'DUA / PEI',
-    time: 'Agora',
-    lastMessage: 'Conversa iniciada com a assistente JESS...'
-  })
-  messagesMap.value[newId] = [
-    {
-      id: 'msg-' + Date.now(),
-      sender: 'jess',
-      text: 'Olá, Profa. Kero! Sou a JESS, sua assistente pedagógica 2D. Em qual turma, planejamento ou estudante posso te guiar agora?'
+async function fetchConversations() {
+  try {
+    const list = await iaApi.listConversations()
+    conversations.value = Array.isArray(list) ? list : []
+    if (conversations.value.length > 0) {
+      if (!activeConversationId.value) {
+        activeConversationId.value = conversations.value[0].id
+      }
+      await fetchMessages(activeConversationId.value)
+    } else {
+      await startNewConversation()
     }
-  ]
-  activeConversationId.value = newId
+  } catch (err) {
+    console.error('Erro ao buscar conversas:', err)
+  }
+}
+
+async function fetchMessages(conversaId) {
+  if (!conversaId) return
+  try {
+    const msgs = await iaApi.getMessages(conversaId)
+    messagesMap.value[conversaId] = Array.isArray(msgs) ? msgs : []
+    scrollBottom()
+  } catch (err) {
+    console.error('Erro ao buscar mensagens:', err)
+  }
+}
+
+watch(activeConversationId, async (newId) => {
+  if (newId && (!messagesMap.value[newId] || messagesMap.value[newId].length === 0)) {
+    await fetchMessages(newId)
+  }
+})
+
+onMounted(async () => {
+  await fetchConversations()
+})
+
+async function startNewConversation() {
+  try {
+    const newConv = await iaApi.createConversation('Nova Consulta Pedagógica', 'DUA / PEI')
+    conversations.value.unshift(newConv)
+    activeConversationId.value = newConv.id
+    await fetchMessages(newConv.id)
+  } catch (err) {
+    console.error('Erro ao criar conversa:', err)
+  }
 }
 
 function clearCurrentChat() {
@@ -337,15 +290,16 @@ function sendQuickPrompt(promptText) {
   sendMessage()
 }
 
-function sendMessage() {
-  if (!inputQuery.value.trim()) return
-  const text = inputQuery.value
+async function sendMessage() {
+  if (!inputQuery.value.trim() || !activeConversationId.value) return
+  const text = inputQuery.value.trim()
   inputQuery.value = ''
 
   if (!messagesMap.value[activeConversationId.value]) {
     messagesMap.value[activeConversationId.value] = []
   }
 
+  // Otimisticamente adiciona a mensagem do usuário
   messagesMap.value[activeConversationId.value].push({
     id: 'usr-' + Date.now(),
     sender: 'user',
@@ -355,23 +309,39 @@ function sendMessage() {
   scrollBottom()
   isThinking.value = true
 
-  setTimeout(() => {
-    isThinking.value = false
-    messagesMap.value[activeConversationId.value].push({
-      id: 'jess-' + Date.now(),
-      sender: 'jess',
-      text: `Excelente reflexão pedagógica sobre "${text}". Com base nos princípios do Desenho Universal para a Aprendizagem (DUA) e no currículo adaptativo da Bússola:`,
-      cardData: {
-        title: 'Recomendação de Prática Inclusiva',
-        points: [
-          'Princípio de Engajamento: Ofereça opções de escolha autônoma de ferramentas.',
-          'Princípio de Representação: Use recursos multimodais (áudio, visual e tátil).',
-          'Princípio de Ação e Expressão: Valide múltiplos formatos de entrega e avaliações com apoio.'
-        ]
-      }
+  try {
+    const response = await iaApi.sendMessage(activeConversationId.value, text, {
+      routePath: '/jess',
+      routeName: 'jess',
+      screenTitle: 'Chat Dedicado da Copiloto Pedagógica JESS'
     })
+    if (response && response.text) {
+      messagesMap.value[activeConversationId.value].push({
+        id: response.id || ('jess-' + Date.now()),
+        sender: 'jess',
+        text: response.text,
+        cardData: response.cardData
+      })
+    } else {
+      await fetchMessages(activeConversationId.value)
+    }
+
+    const conv = conversations.value.find(c => c.id === activeConversationId.value)
+    if (conv) {
+      conv.lastMessage = text
+      conv.time = 'Agora'
+    }
+  } catch (err) {
+    console.error('Erro ao enviar mensagem para JESS:', err)
+    messagesMap.value[activeConversationId.value].push({
+      id: 'err-' + Date.now(),
+      sender: 'jess',
+      text: 'Desculpe, ocorreu uma instabilidade momentânea na conexão com o copiloto de IA. Por favor, tente novamente.'
+    })
+  } finally {
+    isThinking.value = false
     scrollBottom()
-  }, 1000)
+  }
 }
 
 function scrollBottom() {

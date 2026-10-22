@@ -126,6 +126,30 @@
           </div>
 
           <!-- Mensagem de Alerta/Feedback -->
+          <!-- Alerta de Sessão Expirada por Inatividade (2h) -->
+          <div
+            v-if="sessionExpiredNotice"
+            class="p-4 rounded-2xl bg-amber-50 border border-amber-200/90 flex items-start gap-3 text-xs text-amber-900 shadow-sm"
+          >
+            <div class="p-1.5 rounded-lg bg-amber-100 text-amber-800 flex-shrink-0 mt-0.5">
+              <Clock class="w-4 h-4" />
+            </div>
+            <div class="space-y-0.5 flex-1">
+              <p class="font-bold text-amber-950 text-xs sm:text-sm">Sessão Expirada por Inatividade</p>
+              <p class="text-amber-800 text-[11.5px] leading-relaxed">
+                Por medida de segurança e proteção aos dados pedagógicos e dos estudantes, sua sessão foi finalizada após 2 horas sem interações. O token de login foi inativado. Por favor, acesse novamente.
+              </p>
+            </div>
+            <button
+              type="button"
+              @click="sessionExpiredNotice = false"
+              class="text-amber-500 hover:text-amber-800 text-sm font-bold p-1 leading-none cursor-pointer"
+              title="Fechar aviso"
+            >
+              ✕
+            </button>
+          </div>
+
           <div
             v-if="errorMessage"
             class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs text-rose-800 animate-shake"
@@ -220,18 +244,6 @@
               <ArrowRight v-if="!isLoading" class="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </button>
           </form>
-
-          <!-- Acesso Rápido de Demonstração -->
-          <div class="pt-2 text-center">
-            <button
-              type="button"
-              @click="fillDemoCredentials"
-              class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-stone-500 hover:text-brand-600 px-3 py-1.5 rounded-lg border border-dashed border-stone-300 hover:border-brand-300 bg-stone-50/70 hover:bg-brand-50/50 transition-all"
-            >
-              <Sparkles class="w-3.5 h-3.5 text-brand-500" />
-              <span>Preencher com conta de teste (Profa. Kero)</span>
-            </button>
-          </div>
 
           <!-- BOTÃO EM BAIXO SOLICITADO: "Primeira vez acessando a plataforma? Clique aqui e realize o cadastro" -->
           <div class="pt-6 border-t border-stone-200/80 text-center">
@@ -463,6 +475,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
+import { useModalDialog } from '../composables/useModalDialog'
 import {
   Mail,
   Lock,
@@ -481,12 +494,14 @@ import {
   GraduationCap,
   School,
   Users,
-  AlertCircle
+  AlertCircle,
+  Clock
 } from 'lucide-vue-next'
 
 const router = useRouter()
 const route = useRoute()
 const { loginTeacher, registerTeacher } = useAuth()
+const { alertInfo } = useModalDialog()
 
 // 'login' | 'register'
 const mode = ref('login')
@@ -494,6 +509,7 @@ const showPassword = ref(false)
 const isLoading = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
+const sessionExpiredNotice = ref(false)
 
 // Áreas de atuação exigidas pelo usuário
 const availableAreas = [
@@ -549,14 +565,11 @@ function toggleArea(areaId) {
   }
 }
 
-function fillDemoCredentials() {
-  loginForm.email = 'kero.albuquerque@escola.com.br'
-  loginForm.password = 'prof26'
-  errorMessage.value = ''
-}
-
-function handleForgotPassword() {
-  alert('Para redefinir sua senha, solicite o link de recuperação enviado ao seu e-mail cadastrado ou entre em contato com a coordenação escolar.')
+async function handleForgotPassword() {
+  await alertInfo({
+    title: 'Recuperação de Senha',
+    message: 'Para redefinir sua senha, solicite o link de recuperação enviado ao seu e-mail cadastrado ou entre em contato com a coordenação escolar.'
+  })
 }
 
 async function handleLogin() {
@@ -566,7 +579,7 @@ async function handleLogin() {
 
   try {
     await new Promise(r => setTimeout(r, 400)) // sensação tátil suave
-    const result = loginTeacher(loginForm.email, loginForm.password)
+    const result = await loginTeacher(loginForm.email, loginForm.password)
 
     if (result.success) {
       successMessage.value = `Bem-vindo(a), ${result.user.name}! Redirecionando...`
@@ -599,7 +612,7 @@ async function handleRegister() {
 
   try {
     await new Promise(r => setTimeout(r, 500))
-    const result = registerTeacher({
+    const result = await registerTeacher({
       name: registerForm.name,
       areas: registerForm.areas,
       email: registerForm.email,
@@ -611,6 +624,8 @@ async function handleRegister() {
       setTimeout(() => {
         router.push('/dashboard')
       }, 700)
+    } else {
+      errorMessage.value = result.message || 'Erro ao realizar o cadastro. Verifique os dados.'
     }
   } catch (e) {
     errorMessage.value = 'Ocorreu um erro ao realizar o cadastro. Tente novamente.'
@@ -620,6 +635,14 @@ async function handleRegister() {
 }
 
 onMounted(() => {
+  // Verifica se a sessão foi finalizada por inatividade de 2h
+  if (route.query.reason === 'inactivity' || localStorage.getItem('bussola_session_expired_reason') === 'inactivity') {
+    sessionExpiredNotice.value = true
+    try {
+      localStorage.removeItem('bussola_session_expired_reason')
+    } catch (e) {}
+  }
+
   // Se veio por query param /login?mode=register ou similar
   if (route.query.mode === 'register' || route.name === 'cadastro-professor') {
     mode.value = 'register'

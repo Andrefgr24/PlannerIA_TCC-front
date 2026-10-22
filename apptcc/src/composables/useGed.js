@@ -1,32 +1,10 @@
 import { ref, computed } from 'vue'
-import { gedLibraryResources } from '../data/mockData'
+import { gedApi } from '../services/api'
 
-const STORAGE_KEY = 'bussola_ged_documents'
-
-function loadStoredDocuments() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed
-      }
-    }
-  } catch (e) {
-    console.error('Erro ao ler documentos GED do localStorage:', e)
-  }
-  return JSON.parse(JSON.stringify(gedLibraryResources))
-}
-
-const documents = ref(loadStoredDocuments())
-
-function saveToStorage() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(documents.value))
-  } catch (e) {
-    console.error('Erro ao salvar documentos GED no localStorage:', e)
-  }
-}
+const documents = ref([])
+const isLoading = ref(false)
+const error = ref(null)
+let hasInitialFetch = false
 
 export function useGed() {
   const allDocuments = computed(() => documents.value)
@@ -47,59 +25,72 @@ export function useGed() {
     return ids.size
   })
 
+  async function fetchDocuments(params = {}) {
+    isLoading.value = true
+    error.value = null
+    try {
+      const data = await gedApi.list(params)
+      documents.value = Array.isArray(data) ? data : []
+      hasInitialFetch = true
+      return documents.value
+    } catch (err) {
+      error.value = err.message || 'Erro ao carregar documentos do GED'
+      console.error('Erro em fetchDocuments:', err)
+      return []
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  // Se ainda não buscou e não está carregando, inicia a busca
+  if (!hasInitialFetch && !isLoading.value) {
+    fetchDocuments()
+  }
+
   function getDocumentsByStudent(studentId) {
     if (!studentId) return []
     return documents.value.filter(d => d.studentId === studentId)
   }
 
-  function addDocument(data) {
-    const today = new Date()
-    const formattedDate = today.toISOString().split('T')[0]
-
-    const newDoc = {
-      id: `ged-${Date.now()}`,
-      title: data.title?.trim() || 'Documento Sem Título',
-      category: data.category || 'PEI & Laudos',
-      format: data.format || 'PDF Acessível',
-      tag: data.tag?.trim() || (data.studentProfile ? data.studentProfile : 'DUA & Acessibilidade'),
-      studentId: data.studentId || null,
-      studentName: data.studentName || null,
-      studentClass: data.studentClass || null,
-      studentInitials: data.studentInitials || null,
-      studentProfile: data.studentProfile || null,
-      fileName: data.fileName || `${data.title?.toLowerCase().replace(/\s+/g, '-') || 'doc'}.pdf`,
-      fileSize: data.fileSize || '1.5 MB',
-      downloads: 0,
-      createdAt: formattedDate,
-      guidelines: data.guidelines?.trim() || 'Documento estruturado e catalogado na Central GED vinculado ao acompanhamento inclusivo.'
-    }
-
-    documents.value.unshift(newDoc)
-    saveToStorage()
-    return newDoc
-  }
-
-  function removeDocument(id) {
-    const idx = documents.value.findIndex(d => d.id === id)
-    if (idx !== -1) {
-      const removed = documents.value.splice(idx, 1)[0]
-      saveToStorage()
-      return removed
-    }
-    return null
-  }
-
-  function incrementDownloads(id) {
-    const doc = documents.value.find(d => d.id === id)
-    if (doc) {
-      doc.downloads = (doc.downloads || 0) + 1
-      saveToStorage()
+  async function addDocument(data, file) {
+    isLoading.value = true
+    error.value = null
+    try {
+      const newDoc = await gedApi.upload(data, file)
+      documents.value.unshift(newDoc)
+      return newDoc
+    } catch (err) {
+      error.value = err.message || 'Erro ao enviar documento para o GED'
+      throw err
+    } finally {
+      isLoading.value = false
     }
   }
 
-  function resetToDefaults() {
-    documents.value = JSON.parse(JSON.stringify(gedLibraryResources))
-    saveToStorage()
+  async function removeDocument(id) {
+    try {
+      await gedApi.delete(id)
+      const idx = documents.value.findIndex(d => d.id === id || d.numericId === Number(id))
+      if (idx !== -1) {
+        return documents.value.splice(idx, 1)[0]
+      }
+      return null
+    } catch (err) {
+      console.error('Erro ao remover documento do GED:', err)
+      throw err
+    }
+  }
+
+  async function incrementDownloads(id) {
+    try {
+      await gedApi.download(id)
+      const doc = documents.value.find(d => d.id === id || d.numericId === Number(id))
+      if (doc) {
+        doc.downloads = (doc.downloads || 0) + 1
+      }
+    } catch (err) {
+      console.error('Erro ao registrar download no GED:', err)
+    }
   }
 
   return {
@@ -107,10 +98,12 @@ export function useGed() {
     studentDocuments,
     generalDocuments,
     uniqueStudentsWithDocsCount,
+    isLoading,
+    error,
+    fetchDocuments,
     getDocumentsByStudent,
     addDocument,
     removeDocument,
-    incrementDownloads,
-    resetToDefaults
+    incrementDownloads
   }
 }
